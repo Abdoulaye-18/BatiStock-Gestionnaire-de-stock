@@ -143,12 +143,13 @@ onUnmounted(() => clearInterval(minuteur))
               </Link>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <div class="h-9 w-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold">
+          <Link :href="route('profile.edit')" title="Mon profil"
+            class="flex items-center gap-2 rounded-xl px-2 py-1 transition hover:bg-white/70">
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
               {{ user.name.charAt(0).toUpperCase() }}
             </div>
             <span class="text-sm font-medium">{{ user.name }}</span>
-          </div>
+          </Link>
         </div>
       </header>
 

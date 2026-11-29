@@ -18,6 +18,7 @@ use App\Http\Controllers\LivraisonController;
 use App\Http\Controllers\LivreurController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\UserController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -83,6 +84,11 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     // Administration
     Route::middleware('role:admin')->group(function () {
         // Route::resource('/utilisateurs', ...)
+        Route::get('/utilisateurs', [UserController::class, 'index'])->name('users.index');
+        Route::post('/utilisateurs', [UserController::class, 'store'])->name('users.store');
+        Route::put('/utilisateurs/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/utilisateurs/{user}/statut', [UserController::class, 'basculer'])->name('users.statut');
+        Route::patch('/utilisateurs/{user}/mot-de-passe', [UserController::class, 'reinitialiser'])->name('users.mot-de-passe');
     });
 
     Route::middleware('role:admin,chantier')->group(function () {

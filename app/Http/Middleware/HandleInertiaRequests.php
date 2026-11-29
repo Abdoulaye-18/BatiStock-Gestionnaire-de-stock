@@ -35,11 +35,14 @@ class HandleInertiaRequests extends Middleware
     'user' => $request->user() ? [
         'id' => $request->user()->id,
         'name' => $request->user()->name,
+        'email' => $request->user()->email,
         'role' => $request->user()->role?->code,
+        'doit_changer_mot_de_passe' => (bool) $request->user()->doit_changer_mot_de_passe,
     ] : null,
 ],
 'flash' => [
     'success' => fn () => $request->session()->get('success'),
+    'mot_de_passe' => fn () => $request->session()->get('mot_de_passe'),
 ],
 'alertes' => fn () => $request->user()?->hasRole('admin', 'gestionnaire', 'controle')
     ? \App\Models\Article::where('actif', true)->sousSeuil()->count()

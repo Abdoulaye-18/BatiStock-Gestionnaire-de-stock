@@ -28,6 +28,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'actif' => 'boolean',
+            'doit_changer_mot_de_passe' => 'boolean',
         ];
     }
 
