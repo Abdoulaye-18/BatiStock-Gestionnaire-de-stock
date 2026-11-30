@@ -4,7 +4,7 @@ import { Link, usePage, router } from '@inertiajs/vue3'
 import {
   LayoutDashboard, Package, Boxes, ArrowLeftRight, Factory, Users,
   HardHat, ClipboardList, Truck, UserCog, LogOut, Search, Bell,
-  Tags, Warehouse, FileText, Contact,
+  Tags, Warehouse, FileText, Contact, ScrollText,
 } from 'lucide-vue-next'
 
 
@@ -39,6 +39,7 @@ const menu = [
   { label: 'Livraisons', route: 'livraisons.index', icon: Truck, roles: lecture },
   { label: 'Livreurs', route: 'livreurs.index', icon: Contact, roles: lecture },
   { label: 'Utilisateurs', route: 'users.index', icon: UserCog, roles: ['admin'] },
+  { label: 'Journal', route: 'journal.index', icon: ScrollText, roles: ['admin'] },
 ]
 
 const visibleMenu = computed(() => menu.filter((m) => m.roles.includes(user.value.role)))

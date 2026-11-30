@@ -19,6 +19,7 @@ use App\Http\Controllers\LivreurController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\JournalController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -89,6 +90,7 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
         Route::put('/utilisateurs/{user}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/utilisateurs/{user}/statut', [UserController::class, 'basculer'])->name('users.statut');
         Route::patch('/utilisateurs/{user}/mot-de-passe', [UserController::class, 'reinitialiser'])->name('users.mot-de-passe');
+        Route::get('/journal', [JournalController::class, 'index'])->name('journal.index');
     });
 
     Route::middleware('role:admin,chantier')->group(function () {
