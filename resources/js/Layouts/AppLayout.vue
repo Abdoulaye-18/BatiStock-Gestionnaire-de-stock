@@ -38,6 +38,7 @@ const menu = [
   { label: 'Commandes', route: 'commandes.index', icon: ClipboardList, roles: lecture },
   { label: 'Livraisons', route: 'livraisons.index', icon: Truck, roles: lecture },
   { label: 'Livreurs', route: 'livreurs.index', icon: Contact, roles: lecture },
+  { label: 'Rapports', route: 'rapports.index', icon: FileSpreadsheet, roles: lecture },
   { label: 'Utilisateurs', route: 'users.index', icon: UserCog, roles: ['admin'] },
   { label: 'Journal', route: 'journal.index', icon: ScrollText, roles: ['admin'] },
 ]

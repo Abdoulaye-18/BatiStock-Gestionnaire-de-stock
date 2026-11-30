@@ -20,6 +20,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\JournalController;
+use App\Http\Controllers\RapportController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -52,7 +53,10 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::get('/commandes', [CommandeController::class, 'index'])->name('commandes.index');
     Route::get('/livraisons', [LivraisonController::class, 'index'])->name('livraisons.index');
     Route::get('/livreurs', [LivreurController::class, 'index'])->name('livreurs.index');
-});
+    Route::get('/rapports', [RapportController::class, 'index'])->name('rapports.index');
+    Route::get('/rapports/export', [RapportController::class, 'export'])->name('rapports.export');
+
+    });
 
     // Écriture sur le stock : gestionnaire, admin
     Route::middleware('role:admin,gestionnaire')->group(function () {
@@ -91,6 +95,7 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
         Route::patch('/utilisateurs/{user}/statut', [UserController::class, 'basculer'])->name('users.statut');
         Route::patch('/utilisateurs/{user}/mot-de-passe', [UserController::class, 'reinitialiser'])->name('users.mot-de-passe');
         Route::get('/journal', [JournalController::class, 'index'])->name('journal.index');
+        Route::get('/journal/export', [JournalController::class, 'export'])->name('journal.export');
     });
 
     Route::middleware('role:admin,chantier')->group(function () {

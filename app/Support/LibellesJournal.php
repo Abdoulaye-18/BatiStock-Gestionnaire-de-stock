@@ -73,6 +73,9 @@ class LibellesJournal
         'livraison_livree' => ['Livraison livrée', 'success'],
         'livraison_partiellement_livree' => ['Livraison partielle', 'warning'],
         'livraison_echouee' => ['Livraison échouée', 'danger'],
+    
+        'export_csv' => ['Export CSV', 'info'],
+
     ];
 
     private const ENTITES = [
@@ -80,7 +83,9 @@ class LibellesJournal
         'fournisseur' => 'Fournisseur', 'mouvement' => 'Mouvement', 'client' => 'Client',
         'chantier' => 'Chantier', 'commande' => 'Commande', 'demande' => 'Demande',
         'livraison' => 'Livraison', 'livreur' => 'Livreur', 'utilisateur' => 'Utilisateur',
-    ];
+        'rapport' => 'Rapport',
+        
+        ];
 
     public static function action(string $code): string
     {

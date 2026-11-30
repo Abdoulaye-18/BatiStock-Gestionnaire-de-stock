@@ -4,25 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\JournalActivite;
 use App\Models\User;
+use App\Support\Csv;
+use App\Support\Journal;
 use App\Support\LibellesJournal;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class JournalController extends Controller
 {
+    private const FILTRES = ['q', 'user_id', 'entite', 'action', 'date_debut', 'date_fin'];
+
     public function index(Request $request)
     {
-        $filtres = $request->only('q', 'user_id', 'entite', 'action', 'date_debut', 'date_fin');
+        $filtres = $request->only(self::FILTRES);
 
-        $journal = JournalActivite::with('user:id,name')
-            ->when($filtres['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w
-                ->where('detail', 'like', "%{$v}%")->orWhere('ip', 'like', "%{$v}%")))
-            ->when($filtres['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
-            ->when($filtres['entite'] ?? null, fn ($q, $v) => $q->where('entite', $v))
-            ->when($filtres['action'] ?? null, fn ($q, $v) => $q->where('action', $v))
-            ->when($filtres['date_debut'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
-            ->when($filtres['date_fin'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
-            ->orderByDesc('id')
+        $journal = $this->requete($filtres)
             ->paginate(25)
             ->withQueryString()
             ->through(fn (JournalActivite $j) => [
@@ -52,5 +48,45 @@ class JournalController extends Controller
                 'echecs' => JournalActivite::where('action', 'connexion_echouee')->where('created_at', '>=', now()->subDay())->count(),
             ],
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $filtres = $request->only(self::FILTRES);
+
+        Journal::log('export_csv', 'rapport', null, 'Journal d\'activité');
+
+        $colonnes = [
+            'date' => ['label' => 'Date', 'type' => 'texte'],
+            'utilisateur' => ['label' => 'Utilisateur', 'type' => 'texte'],
+            'action' => ['label' => 'Action', 'type' => 'texte'],
+            'objet' => ['label' => 'Objet', 'type' => 'texte'],
+            'detail' => ['label' => 'Détail', 'type' => 'texte'],
+            'ip' => ['label' => 'IP', 'type' => 'texte'],
+        ];
+
+        $lignes = $this->requete($filtres)->lazy(1000)->map(fn (JournalActivite $j) => [
+            'date' => $j->created_at->format('d/m/Y H:i:s'),
+            'utilisateur' => $j->user?->name ?? 'Non identifié',
+            'action' => LibellesJournal::action($j->action),
+            'objet' => $j->entite ? LibellesJournal::entite($j->entite) . ($j->entite_id ? " #{$j->entite_id}" : '') : '',
+            'detail' => $j->detail,
+            'ip' => $j->ip,
+        ]);
+
+        return Csv::telecharger('journal-' . now()->format('Ymd-His') . '.csv', $colonnes, $lignes);
+    }
+
+    private function requete(array $filtres)
+    {
+        return JournalActivite::with('user:id,name')
+            ->when($filtres['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w
+                ->where('detail', 'like', "%{$v}%")->orWhere('ip', 'like', "%{$v}%")))
+            ->when($filtres['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
+            ->when($filtres['entite'] ?? null, fn ($q, $v) => $q->where('entite', $v))
+            ->when($filtres['action'] ?? null, fn ($q, $v) => $q->where('action', $v))
+            ->when($filtres['date_debut'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
+            ->when($filtres['date_fin'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
+            ->orderByDesc('id');
     }
 }

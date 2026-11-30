@@ -6,6 +6,8 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import StatCard from '@/Components/StatCard.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import Pagination from '@/Components/Pagination.vue'
+import { reactive, watch, computed } from 'vue'
+import { Search, ScrollText, ShieldAlert, LogIn, Download } from 'lucide-vue-next'
 
 const props = defineProps({
   journal: Object,
@@ -36,13 +38,23 @@ watch(f, () => {
 function reinitialiser() {
   Object.keys(f).forEach((k) => (f[k] = ''))
 }
+
+const lienExport = computed(() => route('journal.export', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ''))))
 </script>
 
 <template>
   <Head title="Journal d'activité" />
   <AppLayout>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
     <h1 class="text-3xl font-bold text-blue-950">Journal d'activité</h1>
-    <p class="mb-6 text-slate-500">Qui a fait quoi, quand et d'où. Ce journal est en lecture seule.</p>
+    <p class="text-slate-500">Qui a fait quoi, quand et d'où. Ce journal est en lecture seule.</p>
+  </div>
+  <a :href="lienExport"
+    class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-emerald-700">
+    <Download :size="16" /> Exporter en CSV
+  </a>
+</div>
 
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
       <StatCard title="Événements aujourd'hui" :value="resume.aujourdhui" subtitle="toutes actions" :icon="ScrollText" color="blue" />
