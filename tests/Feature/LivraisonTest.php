@@ -17,6 +17,7 @@ use Database\Seeders\ReferentielSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Models\Vehicule;
 
 class LivraisonTest extends TestCase
 {
@@ -26,6 +27,7 @@ class LivraisonTest extends TestCase
     private Client $client;
     private Livreur $livreur;
     private User $gestionnaire;
+    private Vehicule $vehicule;
 
     protected function setUp(): void
     {
@@ -40,6 +42,7 @@ class LivraisonTest extends TestCase
         ]);
         $this->client = Client::create(['nom' => 'ETS Bâtir Plus', 'adresse_livraison' => 'Rufisque']);
         $this->livreur = Livreur::create(['nom' => 'Ibou', 'disponible' => true]);
+        $this->vehicule = Vehicule::create(['immatriculation' => 'DK-1234-AB', 'type' => 'Camion', 'disponible' => true]);
         $this->gestionnaire = $this->user();
 
         StockArticle::create(['article_id' => $this->article->id, 'entrepot_id' => 1, 'quantite' => 200]);
@@ -96,6 +99,7 @@ class LivraisonTest extends TestCase
     {
         return $this->actingAs($this->gestionnaire)->post('/livraisons', [
             'source_type' => $type, 'source_id' => $sourceId, 'livreur_id' => $this->livreur->id,
+            'vehicule_id' => $this->vehicule->id,
             'adresse_destination' => 'Rufisque', 'date_prevue' => now()->toDateString(),
             'lignes' => [['article_id' => $this->article->id, 'entrepot_id' => 1, 'qte_prevue' => $qte]],
         ]);

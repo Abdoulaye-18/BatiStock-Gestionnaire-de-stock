@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Head, useForm, router } from '@inertiajs/vue3'
-import { Plus, Eye, Trash2, Search, Play, PackageCheck } from 'lucide-vue-next'
+import { Plus, Eye, Trash2, Search, Play, PackageCheck, Pencil } from 'lucide-vue-next'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import Pagination from '@/Components/Pagination.vue'
@@ -18,6 +18,8 @@ const props = defineProps({
   statuts: Object,
   sources: Array,
   livreurs: Array,
+  vehicules: Array,
+  occupations: Array,
   entrepots: Array,
   stocks: Array,
   peutModifier: Boolean,
@@ -30,6 +32,8 @@ const badges = {
   partiellement_livree: 'warning',
   echouee: 'danger',
 }
+
+const selectClasse = 'mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm'
 
 // ----- Filtres -----
 const f = reactive({ q: props.filtres?.q ?? '', statut: props.filtres?.statut ?? '' })
@@ -46,6 +50,7 @@ const showForm = ref(false)
 const form = useForm({
   source: '',
   livreur_id: '',
+  vehicule_id: '',
   adresse_destination: '',
   date_prevue: '',
   observation: '',
@@ -60,6 +65,12 @@ const stockDe = (articleId, entrepotId) =>
 function meilleurDepot(articleId) {
   const rows = props.stocks.filter((s) => s.article_id === articleId).sort((a, b) => b.quantite - a.quantite)
   return rows[0]?.entrepot_id ?? ''
+}
+
+/** Nombre de livraisons déjà prévues ce jour-là pour ce livreur ou ce véhicule (information, pas un blocage). */
+function charge(champ, id, date) {
+  if (!id || !date) return 0
+  return props.occupations.filter((o) => o[champ] === id && o.date === date).length
 }
 
 function ouvrirPlanification() {
@@ -91,6 +102,7 @@ function planifier() {
         source_type: type,
         source_id: Number(id),
         livreur_id: d.livreur_id,
+        vehicule_id: d.vehicule_id,
         adresse_destination: d.adresse_destination,
         date_prevue: d.date_prevue,
         observation: d.observation,
@@ -103,27 +115,67 @@ function planifier() {
     })
 }
 
-// ----- Détail, démarrage, confirmation de la remise -----
+// ----- Détail, démarrage, réaffectation, confirmation de la remise -----
 const detailId = ref(null)
 const detail = computed(() => props.livraisons.data.find((l) => l.id === detailId.value))
 const modeConfirmation = ref(false)
+const modeReaffectation = ref(false)
 const saisies = ref([])
 const observation = ref('')
 const erreurAction = ref('')
+const reaffectation = reactive({ livreur_id: '', vehicule_id: '' })
 
 function ouvrirDetail(l) {
   detailId.value = l.id
   modeConfirmation.value = false
+  modeReaffectation.value = false
   erreurAction.value = ''
 }
 function fermerDetail() { detailId.value = null }
+
+const surErreur = (e) => (erreurAction.value = Object.values(e)[0])
 
 function demarrer() {
   erreurAction.value = ''
   router.patch(route('livraisons.demarrer', detail.value.id), {}, {
     preserveScroll: true,
     onSuccess: fermerDetail,
-    onError: (e) => (erreurAction.value = Object.values(e)[0]),
+    onError: surErreur,
+  })
+}
+
+// Options de réaffectation : les disponibles, plus l'affectation actuelle même si elle est devenue indisponible
+const choixLivreurs = computed(() => {
+  const liste = [...props.livreurs]
+  const d = detail.value
+  if (d?.livreur_id && !liste.some((x) => x.id === d.livreur_id)) {
+    liste.push({ id: d.livreur_id, nom: `${d.livreur} (indisponible)` })
+  }
+  return liste
+})
+
+const choixVehicules = computed(() => {
+  const liste = props.vehicules.map((v) => ({ id: v.id, label: `${v.immatriculation} (${v.type})` }))
+  const d = detail.value
+  if (d?.vehicule_id && !liste.some((x) => x.id === d.vehicule_id)) {
+    liste.push({ id: d.vehicule_id, label: `${d.vehicule} (indisponible)` })
+  }
+  return liste
+})
+
+function ouvrirReaffectation() {
+  reaffectation.livreur_id = detail.value.livreur_id ?? ''
+  reaffectation.vehicule_id = detail.value.vehicule_id ?? ''
+  erreurAction.value = ''
+  modeReaffectation.value = true
+}
+
+function reaffecter() {
+  erreurAction.value = ''
+  router.patch(route('livraisons.reaffecter', detail.value.id), { ...reaffectation }, {
+    preserveScroll: true,
+    onSuccess: () => { modeReaffectation.value = false },
+    onError: surErreur,
   })
 }
 
@@ -155,12 +207,14 @@ function confirmer() {
   }, {
     preserveScroll: true,
     onSuccess: fermerDetail,
-    onError: (e) => (erreurAction.value = Object.values(e)[0]),
+    onError: surErreur,
   })
 }
 
 const peutAgir = computed(() => props.peutModifier && ['planifiee', 'en_cours'].includes(detail.value?.statut))
+const peutReaffecter = computed(() => props.peutModifier && detail.value?.statut === 'planifiee')
 
+// Ouverture directe depuis le tableau de bord (?ouvrir=nouvelle)
 onMounted(() => {
   if (props.peutModifier && new URLSearchParams(window.location.search).get('ouvrir') === 'nouvelle') {
     ouvrirPlanification()
@@ -204,6 +258,7 @@ onMounted(() => {
             <th class="px-3 py-2 font-medium">Destinataire</th>
             <th class="px-3 py-2 font-medium">Date prévue</th>
             <th class="px-3 py-2 font-medium">Livreur</th>
+            <th class="px-3 py-2 font-medium">Véhicule</th>
             <th class="px-3 py-2 font-medium">Statut</th>
             <th class="px-3 py-2 text-right font-medium">Détail</th>
           </tr>
@@ -215,20 +270,21 @@ onMounted(() => {
             <td class="px-3 py-3 font-medium">{{ l.destinataire }}</td>
             <td class="px-3 py-3">{{ l.date_prevue }}</td>
             <td class="px-3 py-3">{{ l.livreur ?? '-' }}</td>
+            <td class="px-3 py-3 text-xs">{{ l.vehicule ?? '-' }}</td>
             <td class="px-3 py-3"><StatusBadge :label="statuts[l.statut]" :type="badges[l.statut]" /></td>
             <td class="px-3 py-3 text-right">
               <button @click="ouvrirDetail(l)" class="text-slate-500 hover:text-blue-600"><Eye :size="18" /></button>
             </td>
           </tr>
           <tr v-if="!livraisons.data.length">
-            <td colspan="7" class="px-3 py-8 text-center text-slate-400">Aucune livraison.</td>
+            <td colspan="8" class="px-3 py-8 text-center text-slate-400">Aucune livraison.</td>
           </tr>
         </tbody>
       </table>
       <Pagination :page="livraisons" />
     </div>
 
-    <!-- Détail et confirmation -->
+    <!-- Détail, réaffectation et confirmation -->
     <Modal :show="!!detail" max-width="2xl" @close="fermerDetail">
       <div v-if="detail" class="space-y-4 p-6">
         <div class="flex items-start justify-between">
@@ -241,11 +297,35 @@ onMounted(() => {
 
         <div class="grid grid-cols-2 gap-2 text-sm">
           <p><span class="font-medium">Adresse :</span> {{ detail.adresse_destination }}</p>
-          <p><span class="font-medium">Livreur :</span> {{ detail.livreur ?? '-' }}</p>
           <p><span class="font-medium">Date prévue :</span> {{ detail.date_prevue }}</p>
+          <p><span class="font-medium">Livreur :</span> {{ detail.livreur ?? '-' }}</p>
+          <p><span class="font-medium">Véhicule :</span> {{ detail.vehicule ?? '-' }}</p>
           <p v-if="detail.date_effective"><span class="font-medium">Date effective :</span> {{ detail.date_effective }}</p>
         </div>
         <p v-if="detail.observation" class="rounded-lg bg-slate-50 p-3 text-sm">{{ detail.observation }}</p>
+
+        <!-- Réaffectation -->
+        <div v-if="modeReaffectation" class="space-y-3 rounded-xl border border-slate-100 p-4">
+          <p class="text-sm font-medium text-blue-950">Réaffecter la livraison</p>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <InputLabel for="r-livreur" value="Livreur" />
+              <select id="r-livreur" v-model="reaffectation.livreur_id" :class="selectClasse">
+                <option v-for="l in choixLivreurs" :key="l.id" :value="l.id">{{ l.nom }}</option>
+              </select>
+            </div>
+            <div>
+              <InputLabel for="r-vehicule" value="Véhicule" />
+              <select id="r-vehicule" v-model="reaffectation.vehicule_id" :class="selectClasse">
+                <option v-for="v in choixVehicules" :key="v.id" :value="v.id">{{ v.label }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-3">
+            <SecondaryButton @click="modeReaffectation = false">Annuler</SecondaryButton>
+            <PrimaryButton @click="reaffecter">Enregistrer</PrimaryButton>
+          </div>
+        </div>
 
         <!-- Lecture -->
         <table v-if="!modeConfirmation" class="w-full text-left text-sm">
@@ -299,6 +379,10 @@ onMounted(() => {
 
         <div class="flex flex-wrap justify-end gap-3">
           <template v-if="peutAgir && !modeConfirmation">
+            <button v-if="peutReaffecter && !modeReaffectation" @click="ouvrirReaffectation"
+              class="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">
+              <Pencil :size="16" /> Réaffecter
+            </button>
             <button v-if="detail.statut === 'planifiee'" @click="demarrer"
               class="flex items-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
               <Play :size="16" /> Démarrer
@@ -332,8 +416,7 @@ onMounted(() => {
 
         <div>
           <InputLabel for="source" value="Commande ou demande à livrer" />
-          <select id="source" v-model="form.source" @change="choisirSource"
-            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+          <select id="source" v-model="form.source" @change="choisirSource" :class="selectClasse">
             <option value="">Choisir...</option>
             <optgroup label="Commandes clients">
               <option v-for="s in sources.filter((x) => x.type === 'commande')" :key="`c${s.id}`" :value="`commande-${s.id}`">{{ s.label }}</option>
@@ -345,14 +428,28 @@ onMounted(() => {
           <InputError class="mt-1" :message="form.errors.source_id" />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <InputLabel for="livreur" value="Livreur" />
-            <select id="livreur" v-model="form.livreur_id" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+            <select id="livreur" v-model="form.livreur_id" :class="selectClasse">
               <option value="">Choisir...</option>
               <option v-for="l in livreurs" :key="l.id" :value="l.id">{{ l.nom }}</option>
             </select>
             <InputError class="mt-1" :message="form.errors.livreur_id" />
+            <p v-if="charge('livreur_id', form.livreur_id, form.date_prevue)" class="mt-1 text-xs text-orange-600">
+              Déjà {{ charge('livreur_id', form.livreur_id, form.date_prevue) }} livraison(s) prévue(s) ce jour-là
+            </p>
+          </div>
+          <div>
+            <InputLabel for="vehicule" value="Véhicule" />
+            <select id="vehicule" v-model="form.vehicule_id" :class="selectClasse">
+              <option value="">Choisir...</option>
+              <option v-for="v in vehicules" :key="v.id" :value="v.id">{{ v.immatriculation }} · {{ v.type }}</option>
+            </select>
+            <InputError class="mt-1" :message="form.errors.vehicule_id" />
+            <p v-if="charge('vehicule_id', form.vehicule_id, form.date_prevue)" class="mt-1 text-xs text-orange-600">
+              Déjà {{ charge('vehicule_id', form.vehicule_id, form.date_prevue) }} livraison(s) prévue(s) ce jour-là
+            </p>
           </div>
           <div>
             <InputLabel for="date" value="Date prévue" />

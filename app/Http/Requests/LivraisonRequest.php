@@ -18,6 +18,7 @@ class LivraisonRequest extends FormRequest
             'source_type' => ['required', Rule::in(['commande', 'demande'])],
             'source_id' => ['required', 'integer'],
             'livreur_id' => ['required', Rule::exists('livreurs', 'id')->where('disponible', true)],
+            'vehicule_id' => ['required', Rule::exists('vehicules', 'id')->where('disponible', true)],
             'adresse_destination' => ['required', 'string', 'max:255'],
             'date_prevue' => ['required', 'date', 'after_or_equal:today'],
             'observation' => ['nullable', 'string', 'max:500'],
@@ -33,6 +34,7 @@ class LivraisonRequest extends FormRequest
         return [
             'livreur_id.exists' => 'Livreur invalide ou indisponible.',
             'lignes.*.article_id.distinct' => 'Un article ne peut apparaître qu\'une seule fois.',
+            'vehicule_id.exists' => 'Véhicule invalide ou indisponible.',
         ];
     }
 }

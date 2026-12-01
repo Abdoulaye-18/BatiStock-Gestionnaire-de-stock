@@ -75,7 +75,11 @@ class LibellesJournal
         'livraison_echouee' => ['Livraison échouée', 'danger'],
     
         'export_csv' => ['Export CSV', 'info'],
-
+        
+        'vehicule_cree' => ['Véhicule créé', 'success'],
+        'vehicule_modifie' => ['Véhicule modifié', 'info'],
+        'vehicule_supprime' => ['Véhicule supprimé', 'warning'],
+        'livraison_reaffectee' => ['Livraison réaffectée', 'info'],
     ];
 
     private const ENTITES = [
@@ -84,6 +88,7 @@ class LibellesJournal
         'chantier' => 'Chantier', 'commande' => 'Commande', 'demande' => 'Demande',
         'livraison' => 'Livraison', 'livreur' => 'Livreur', 'utilisateur' => 'Utilisateur',
         'rapport' => 'Rapport',
+        'vehicule' => 'Véhicule',
         
         ];
 

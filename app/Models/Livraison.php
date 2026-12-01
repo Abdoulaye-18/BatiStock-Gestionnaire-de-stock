@@ -19,9 +19,9 @@ class Livraison extends Model
     ];
 
     protected $fillable = [
-        'numero', 'commande_id', 'demande_id', 'livreur_id', 'adresse_destination',
-        'date_prevue', 'date_effective', 'statut', 'observation',
-    ];
+    'numero', 'commande_id', 'demande_id', 'livreur_id', 'vehicule_id', 'adresse_destination',
+    'date_prevue', 'date_effective', 'statut', 'observation',
+];
 
     protected $casts = ['date_prevue' => 'date', 'date_effective' => 'date'];
 
@@ -38,6 +38,11 @@ class Livraison extends Model
     public function livreur(): BelongsTo
     {
         return $this->belongsTo(Livreur::class);
+    }
+
+    public function vehicule(): BelongsTo
+    {
+        return $this->belongsTo(Vehicule::class);
     }
 
     public function lignes(): HasMany

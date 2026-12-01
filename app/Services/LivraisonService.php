@@ -85,6 +85,7 @@ class LivraisonService
                 'commande_id' => $type === 'commande' ? $source->id : null,
                 'demande_id' => $type === 'demande' ? $source->id : null,
                 'livreur_id' => $data['livreur_id'],
+                'vehicule_id' => $data['vehicule_id'] ?? null,
                 'adresse_destination' => $data['adresse_destination'],
                 'date_prevue' => $data['date_prevue'],
                 'statut' => 'planifiee',
@@ -108,14 +109,15 @@ class LivraisonService
     }
 
     public function demarrer(Livraison $livraison): void
-    {
-        DB::transaction(function () use ($livraison) {
-            $l = $this->verrouiller($livraison, ['planifiee']);
+{
+    DB::transaction(function () use ($livraison) {
+        $l = $this->verrouiller($livraison, ['planifiee']);
+        $this->verifierRessourcesLibres($l);
 
-            $l->update(['statut' => 'en_cours']);
-            Journal::log('livraison_en_cours', 'livraison', $l->id, $l->numero);
-        });
-    }
+        $l->update(['statut' => 'en_cours']);
+        Journal::log('livraison_en_cours', 'livraison', $l->id, $l->numero);
+    });
+}
 
     /**
      * Confirme la remise : enregistre les quantités réellement livrées, sort le stock
@@ -276,4 +278,53 @@ class LivraisonService
 
         return $l;
     }
+
+    /** Tant qu'une livraison est « planifiée », on peut changer de livreur et de véhicule (panne, absence). */
+public function reaffecter(Livraison $livraison, array $data): void
+{
+    DB::transaction(function () use ($livraison, $data) {
+        $l = $this->verrouiller($livraison, ['planifiee']);
+
+        $avant = ($l->livreur?->nom ?? '-') . ' / ' . ($l->vehicule?->immatriculation ?? '-');
+
+        $l->update(['livreur_id' => $data['livreur_id'], 'vehicule_id' => $data['vehicule_id']]);
+        $l->load('livreur', 'vehicule');
+
+        $apres = ($l->livreur?->nom ?? '-') . ' / ' . ($l->vehicule?->immatriculation ?? '-');
+
+        Journal::log('livraison_reaffectee', 'livraison', $l->id, "{$l->numero} : {$avant} => {$apres}");
+    });
+}
+
+/** Un livreur ou un véhicule ne peut pas être sur deux livraisons « en cours » en même temps. */
+private function verifierRessourcesLibres(Livraison $l): void
+{
+    if (! $l->livreur_id && ! $l->vehicule_id) {
+        return;
+    }
+
+    $conflit = Livraison::with(['livreur:id,nom', 'vehicule:id,immatriculation'])
+        ->where('statut', 'en_cours')
+        ->where('id', '<>', $l->id)
+        ->where(function ($q) use ($l) {
+            if ($l->livreur_id) {
+                $q->orWhere('livreur_id', $l->livreur_id);
+            }
+
+            if ($l->vehicule_id) {
+                $q->orWhere('vehicule_id', $l->vehicule_id);
+            }
+        })
+        ->first();
+
+    if ($conflit) {
+        $qui = $l->livreur_id && (int) $conflit->livreur_id === (int) $l->livreur_id
+            ? "Le livreur {$conflit->livreur->nom}"
+            : "Le véhicule {$conflit->vehicule->immatriculation}";
+
+        throw ValidationException::withMessages([
+            'statut' => "{$qui} est déjà en livraison ({$conflit->numero}). Terminez-la avant de démarrer celle-ci.",
+        ]);
+    }
+}
 }

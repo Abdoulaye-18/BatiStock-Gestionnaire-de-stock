@@ -21,6 +21,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\RapportController;
+use App\Http\Controllers\VehiculeController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -55,6 +56,7 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::get('/livreurs', [LivreurController::class, 'index'])->name('livreurs.index');
     Route::get('/rapports', [RapportController::class, 'index'])->name('rapports.index');
     Route::get('/rapports/export', [RapportController::class, 'export'])->name('rapports.export');
+    Route::get('/vehicules', [VehiculeController::class, 'index'])->name('vehicules.index');
 
     });
 
@@ -84,7 +86,10 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::patch('/livraisons/{livraison}/demarrer', [LivraisonController::class, 'demarrer'])->name('livraisons.demarrer');
     Route::patch('/livraisons/{livraison}/confirmer', [LivraisonController::class, 'confirmer'])->name('livraisons.confirmer');
     Route::resource('livreurs', LivreurController::class)->only(['store', 'update', 'destroy']);
-});
+    Route::resource('vehicules', VehiculeController::class)->only(['store', 'update', 'destroy']);
+    Route::patch('/livraisons/{livraison}/affectation', [LivraisonController::class, 'reaffecter'])->name('livraisons.reaffecter');
+
+    });
 
     // Administration
     Route::middleware('role:admin')->group(function () {
