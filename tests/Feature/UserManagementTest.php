@@ -200,6 +200,11 @@ class UserManagementTest extends TestCase
         $this->actingAs($u)->get('/dashboard')->assertRedirect('/profile');
         $this->actingAs($u)->get('/articles')->assertRedirect('/profile');
         $this->actingAs($u)->get('/profile')->assertOk();
+        $this->actingAs($u)->patch('/profile', [
+            'name' => 'Nom modifié',
+            'email' => $u->email,
+        ])->assertRedirect('/profile');
+        $this->assertSame($u->name, $u->fresh()->name);
 
         // Le nouveau mot de passe doit différer de l'actuel
         $this->actingAs($u)->from('/profile')->put('/password', [
@@ -216,6 +221,54 @@ class UserManagementTest extends TestCase
 
         $this->assertFalse($u->fresh()->doit_changer_mot_de_passe);
         $this->actingAs($u->fresh())->get('/dashboard')->assertOk();
+    }
+
+    public function test_un_nouvel_utilisateur_peut_remplacer_son_mot_de_passe_temporaire_puis_se_reconnecter(): void
+    {
+        $admin = $this->user('admin');
+        $motDePasseTemporaire = null;
+
+        $this->creer($admin)->assertSessionHas('mot_de_passe', function ($motDePasse) use (&$motDePasseTemporaire): bool {
+            $motDePasseTemporaire = $motDePasse['valeur'];
+
+            return $motDePasse['email'] === 'nouveau@batistock.test';
+        });
+
+        $nouvelUtilisateur = User::where('email', 'nouveau@batistock.test')->firstOrFail();
+        $nouveauMotDePasse = 'MonNouveauPass#2026';
+
+        $this->post('/logout')->assertRedirect('/login');
+
+        $this->post('/login', [
+            'email' => $nouvelUtilisateur->email,
+            'password' => $motDePasseTemporaire,
+        ])->assertRedirect('/dashboard');
+
+        $this->get('/dashboard')->assertRedirect('/profile');
+        $this->get('/profile')->assertOk();
+
+        $this->put('/password', [
+            'password' => $nouveauMotDePasse,
+            'password_confirmation' => $nouveauMotDePasse,
+        ])->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+
+        $nouvelUtilisateur->refresh();
+        $this->assertFalse($nouvelUtilisateur->doit_changer_mot_de_passe);
+        $this->assertTrue(Hash::check($nouveauMotDePasse, $nouvelUtilisateur->password));
+
+        $this->post('/logout')->assertRedirect('/login');
+        $this->post('/login', [
+            'email' => $nouvelUtilisateur->email,
+            'password' => $motDePasseTemporaire,
+        ]);
+        $this->assertGuest();
+
+        $this->post('/login', [
+            'email' => $nouvelUtilisateur->email,
+            'password' => $nouveauMotDePasse,
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticatedAs($nouvelUtilisateur);
     }
 
     public function test_un_utilisateur_force_peut_toujours_se_deconnecter(): void

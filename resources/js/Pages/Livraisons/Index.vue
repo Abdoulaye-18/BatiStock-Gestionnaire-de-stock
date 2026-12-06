@@ -228,60 +228,66 @@ onMounted(() => {
   <AppLayout>
     <div class="mb-6 flex items-end justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Livraisons</h1>
-        <p class="text-slate-500">Planification, suivi et confirmation des remises</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Livraisons</h1>
+        <p class="text-sm text-[#64748B]">Planification, suivi et confirmation des remises</p>
       </div>
       <button v-if="peutModifier" @click="ouvrirPlanification"
-        class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-        <Plus :size="16" /> Planifier une livraison
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Plus :size="15" /> Planifier une livraison
       </button>
     </div>
 
     <div class="mb-4 flex flex-wrap gap-3">
       <div class="relative">
-        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input v-model="f.q" placeholder="N° ou adresse..."
-          class="rounded-xl border-0 bg-white py-2.5 pl-9 pr-4 text-sm shadow-sm focus:ring-2 focus:ring-blue-400" />
+        <Search :size="15" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input v-model="f.q" placeholder="N° ou adresse…"
+          class="rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-4 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
       </div>
-      <select v-model="f.statut" class="rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm">
+      <select v-model="f.statut"
+        class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none">
         <option value="">Tous les statuts</option>
         <option v-for="(label, key) in statuts" :key="key" :value="key">{{ label }}</option>
       </select>
     </div>
 
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">N° livraison</th>
-            <th class="px-3 py-2 font-medium">Origine</th>
-            <th class="px-3 py-2 font-medium">Destinataire</th>
-            <th class="px-3 py-2 font-medium">Date prévue</th>
-            <th class="px-3 py-2 font-medium">Livreur</th>
-            <th class="px-3 py-2 font-medium">Véhicule</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
-            <th class="px-3 py-2 text-right font-medium">Détail</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">N° livraison</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Origine</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Destinataire</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Date prévue</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Livreur</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Véhicule</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Détail</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="l in livraisons.data" :key="l.id" class="border-t border-slate-100">
-            <td class="px-3 py-3 font-mono text-xs">{{ l.numero }}</td>
-            <td class="px-3 py-3 font-mono text-xs">{{ l.origine }}</td>
-            <td class="px-3 py-3 font-medium">{{ l.destinataire }}</td>
-            <td class="px-3 py-3">{{ l.date_prevue }}</td>
-            <td class="px-3 py-3">{{ l.livreur ?? '-' }}</td>
-            <td class="px-3 py-3 text-xs">{{ l.vehicule ?? '-' }}</td>
-            <td class="px-3 py-3"><StatusBadge :label="statuts[l.statut]" :type="badges[l.statut]" /></td>
-            <td class="px-3 py-3 text-right">
-              <button @click="ouvrirDetail(l)" class="text-slate-500 hover:text-blue-600"><Eye :size="18" /></button>
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="l in livraisons.data" :key="l.id" class="transition hover:bg-[#F5F8FC]">
+            <td class="px-4 py-3 font-mono text-xs text-[#64748B]">{{ l.numero }}</td>
+            <td class="px-4 py-3 font-mono text-xs text-[#64748B]">{{ l.origine }}</td>
+            <td class="px-4 py-3 font-medium text-[#172B4D]">{{ l.destinataire }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ l.date_prevue }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ l.livreur ?? '-' }}</td>
+            <td class="px-4 py-3 text-xs text-[#64748B]">{{ l.vehicule ?? '-' }}</td>
+            <td class="px-4 py-3"><StatusBadge :label="statuts[l.statut]" :type="badges[l.statut]" /></td>
+            <td class="px-4 py-3 text-right">
+              <button @click="ouvrirDetail(l)"
+                title="Voir le détail" class="rounded-lg border border-[#D7E3F3] bg-[#F3F8FF] p-1.5 text-[#315A8F] shadow-sm transition hover:border-[#1265D8] hover:bg-[#EAF3FF] hover:text-[#0D4FAF] hover:shadow-md">
+                <Eye :size="16" />
+              </button>
             </td>
           </tr>
           <tr v-if="!livraisons.data.length">
-            <td colspan="8" class="px-3 py-8 text-center text-slate-400">Aucune livraison.</td>
+            <td colspan="8" class="px-4 py-10 text-center text-sm text-[#64748B]">Aucune livraison.</td>
           </tr>
         </tbody>
       </table>
-      <Pagination :page="livraisons" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="livraisons" />
+      </div>
     </div>
 
     <!-- Détail, réaffectation et confirmation -->

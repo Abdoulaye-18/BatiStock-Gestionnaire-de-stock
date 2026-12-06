@@ -45,7 +45,7 @@ const submit = () => form.post(route('password.email'))
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="flex w-full items-center justify-center rounded-xl bg-blue-600 py-[clamp(0.75rem,2vh,1rem)] text-base font-semibold text-white shadow transition hover:bg-blue-700 disabled:opacity-60"
+                class="btn-gradient flex w-full items-center justify-center rounded-xl py-[clamp(0.75rem,2vh,1rem)] text-base font-semibold disabled:opacity-60"
             >
                 {{ form.processing ? 'Envoi…' : 'Envoyer le lien' }}
             </button>

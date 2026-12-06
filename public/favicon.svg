@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 210 1110 730">
+  <defs>
+    <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0754b5" />
+      <stop offset="1" stop-color="#0878ed" />
+    </linearGradient>
+    <linearGradient id="helmet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12b8f3" />
+      <stop offset="1" stop-color="#0876ed" />
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f5f8" />
+      <stop offset="1" stop-color="#aeb9c6" />
+    </linearGradient>
+  </defs>
+
+  <path fill="url(#roof)" d="M244 538v-68l386-220 420 250v370l-70-18V541L630 332 426 452v96h-76v-56z" />
+  <path fill="url(#roof)" d="M738 568h225v282h-45V625H738z" />
+
+  <g fill="url(#roof)">
+    <rect x="560" y="421" width="61" height="61" rx="12" />
+    <rect x="634" y="421" width="60" height="61" rx="12" />
+    <rect x="560" y="494" width="61" height="60" rx="12" />
+    <rect x="634" y="494" width="60" height="60" rx="12" />
+  </g>
+
+  <g stroke="#68788a" stroke-width="4" stroke-linejoin="round">
+    <path fill="url(#box)" d="m711 660 89-10 77 14v80l-77 13-89-18z" />
+    <path fill="#d6dee7" d="m663 742 85-10 75 12v82l-160-15z" />
+    <path fill="#c2ccd8" d="m823 744 88 9v84l-88-11z" />
+    <path fill="none" d="M800 650v107M748 732v94M823 744v83" />
+  </g>
+
+  <path fill="url(#helmet)" d="M170 765c4-116 76-208 190-210 125-2 224 75 252 213l-26 25-382-2z" />
+  <path fill="none" stroke="#071c59" stroke-width="10" d="M329 570c61 15 94 93 97 199m7-205c61 18 101 97 101 204" />
+  <path fill="url(#helmet)" d="M171 758c111 30 300 67 446 25 20-6 31 0 28 13-4 18-115 49-231 47-110-2-210-17-267-36-24-8-25-34 24-49z" />
+  <path fill="#071c59" d="M170 760c135 35 314 57 474 27l-2 13c-145 37-347 10-471-24z" />
+
+  <path fill="url(#roof)" d="M70 920c186-107 370-149 560-149s373 42 550 159c-199-75-380-112-556-112S266 855 70 920z" />
+</svg>

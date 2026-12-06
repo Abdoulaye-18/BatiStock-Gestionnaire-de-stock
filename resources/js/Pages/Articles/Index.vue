@@ -20,7 +20,6 @@ const props = defineProps({
   peutModifier: Boolean,
 })
 
-// ----- Filtres (recherche avec petit délai) -----
 const f = reactive({
   q: props.filtres?.q ?? '',
   categorie_id: props.filtres?.categorie_id ?? '',
@@ -35,42 +34,30 @@ watch(f, () => {
 })
 
 const statuts = {
-  ok: ['Normal', 'success'],
-  faible: ['Faible', 'warning'],
+  ok:      ['Normal', 'success'],
+  faible:  ['Faible', 'warning'],
   rupture: ['Rupture', 'danger'],
 }
 
-// ----- Formulaire -----
 const show = ref(false)
 const editing = ref(null)
-const form = useForm({
-  reference: '', nom: '', categorie_id: '', unite_id: '', prix_vente: '', seuil_alerte: 0,
-})
+const form = useForm({ reference: '', nom: '', categorie_id: '', unite_id: '', prix_vente: '', seuil_alerte: 0 })
 
 function openCreate() {
-  editing.value = null
-  form.reset()
-  form.clearErrors()
-  show.value = true
+  editing.value = null; form.reset(); form.clearErrors(); show.value = true
 }
 
 function openEdit(a) {
-  editing.value = a
-  form.clearErrors()
-  form.reference = a.reference
-  form.nom = a.nom
-  form.categorie_id = a.categorie_id
-  form.unite_id = a.unite_id
-  form.prix_vente = a.prix_vente ?? ''
-  form.seuil_alerte = a.seuil_alerte
+  editing.value = a; form.clearErrors()
+  form.reference = a.reference; form.nom = a.nom
+  form.categorie_id = a.categorie_id; form.unite_id = a.unite_id
+  form.prix_vente = a.prix_vente ?? ''; form.seuil_alerte = a.seuil_alerte
   show.value = true
 }
 
 function submit() {
   const opts = { preserveScroll: true, onSuccess: () => { show.value = false; form.reset() } }
-  editing.value
-    ? form.put(route('articles.update', editing.value.id), opts)
-    : form.post(route('articles.store'), opts)
+  editing.value ? form.put(route('articles.update', editing.value.id), opts) : form.post(route('articles.store'), opts)
 }
 
 function basculer(a) {
@@ -81,81 +68,92 @@ function basculer(a) {
 <template>
   <Head title="Articles" />
   <AppLayout>
-    <div class="mb-6 flex items-end justify-between">
+    <!-- En-tête -->
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Articles</h1>
-        <p class="text-slate-500">Catalogue des matériaux</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Articles</h1>
+        <p class="text-sm text-[#64748B]">Catalogue des matériaux</p>
       </div>
       <button v-if="peutModifier" @click="openCreate"
-        class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-        <Plus :size="16" /> Nouvel article
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Plus :size="15" /> Nouvel article
       </button>
     </div>
 
     <!-- Filtres -->
     <div class="mb-4 flex flex-wrap gap-3">
       <div class="relative">
-        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input v-model="f.q" placeholder="Nom ou référence..."
-          class="rounded-xl border-0 bg-white py-2.5 pl-9 pr-4 text-sm shadow-sm focus:ring-2 focus:ring-blue-400" />
+        <Search :size="15" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input v-model="f.q" placeholder="Nom ou référence…"
+          class="rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-4 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
       </div>
-      <select v-model="f.categorie_id" class="rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm">
+      <select v-model="f.categorie_id"
+        class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none">
         <option value="">Toutes les catégories</option>
         <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nom }}</option>
       </select>
-      <select v-model="f.statut" class="rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm">
+      <select v-model="f.statut"
+        class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none">
         <option value="">Tous les stocks</option>
         <option value="faible">Sous le seuil</option>
       </select>
     </div>
 
     <!-- Tableau -->
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">Référence</th>
-            <th class="px-3 py-2 font-medium">Article</th>
-            <th class="px-3 py-2 font-medium">Catégorie</th>
-            <th class="px-3 py-2 font-medium">Stock total</th>
-            <th class="px-3 py-2 font-medium">Seuil</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
-            <th v-if="peutModifier" class="px-3 py-2 text-right font-medium">Actions</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Référence</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Article</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Catégorie</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Stock total</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Seuil</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
+            <th v-if="peutModifier" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Actions</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="a in articles.data" :key="a.id" class="border-t border-slate-100" :class="{ 'opacity-50': !a.actif }">
-            <td class="px-3 py-3 font-mono text-xs">{{ a.reference }}</td>
-            <td class="px-3 py-3 font-medium">{{ a.nom }}</td>
-            <td class="px-3 py-3">{{ a.categorie }}</td>
-            <td class="px-3 py-3">{{ a.stock_total }} {{ a.unite }}</td>
-            <td class="px-3 py-3">{{ a.seuil_alerte }}</td>
-            <td class="px-3 py-3">
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="a in articles.data" :key="a.id"
+            class="transition hover:bg-[#F5F8FC]" :class="{ 'opacity-50': !a.actif }">
+            <td class="px-4 py-3 font-mono text-xs text-[#64748B]">{{ a.reference }}</td>
+            <td class="px-4 py-3 font-medium text-[#172B4D]">{{ a.nom }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ a.categorie }}</td>
+            <td class="px-4 py-3 text-[#172B4D]">{{ a.stock_total }} {{ a.unite }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ a.seuil_alerte }}</td>
+            <td class="px-4 py-3">
               <StatusBadge v-if="!a.actif" label="Inactif" type="gray" />
               <StatusBadge v-else :label="statuts[a.statut][0]" :type="statuts[a.statut][1]" />
             </td>
-            <td v-if="peutModifier" class="px-3 py-3">
-              <div class="flex justify-end gap-3 text-slate-500">
-                <button @click="openEdit(a)" title="Modifier" class="hover:text-blue-600"><Pencil :size="16" /></button>
-                <button @click="basculer(a)" :title="a.actif ? 'Désactiver' : 'Activer'" class="hover:text-orange-600">
-                  <Power :size="16" />
+            <td v-if="peutModifier" class="px-4 py-3">
+              <div class="flex justify-end gap-1.5">
+                <button @click="openEdit(a)" title="Modifier"
+                  class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-[#EAF3FF] hover:text-[#1265D8]">
+                  <Pencil :size="15" />
+                </button>
+                <button @click="basculer(a)" :title="a.actif ? 'Désactiver' : 'Activer'"
+                  class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-orange-50 hover:text-orange-600">
+                  <Power :size="15" />
                 </button>
               </div>
             </td>
           </tr>
           <tr v-if="!articles.data.length">
-            <td colspan="7" class="px-3 py-8 text-center text-slate-400">Aucun article.</td>
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-[#64748B]">Aucun article.</td>
           </tr>
         </tbody>
       </table>
-      <Pagination :page="articles" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="articles" />
+      </div>
     </div>
 
-    <!-- Formulaire -->
+    <!-- Modal formulaire -->
     <Modal :show="show" max-width="lg" @close="show = false">
-      <form @submit.prevent="submit" class="space-y-4 p-6">
-        <h2 class="text-lg font-semibold text-blue-950">{{ editing ? 'Modifier l\'article' : 'Nouvel article' }}</h2>
-
+      <form @submit.prevent="submit" class="p-6">
+        <h2 class="mb-5 text-base font-semibold text-[#102A4C]">
+          {{ editing ? "Modifier l'article" : 'Nouvel article' }}
+        </h2>
         <div class="grid grid-cols-2 gap-4">
           <div>
             <InputLabel for="reference" value="Référence" />
@@ -169,16 +167,18 @@ function basculer(a) {
           </div>
           <div>
             <InputLabel for="categorie_id" value="Catégorie" />
-            <select id="categorie_id" v-model="form.categorie_id" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
-              <option value="">Choisir...</option>
+            <select id="categorie_id" v-model="form.categorie_id"
+              class="mt-1 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
+              <option value="">Choisir…</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nom }}</option>
             </select>
             <InputError class="mt-1" :message="form.errors.categorie_id" />
           </div>
           <div>
             <InputLabel for="unite_id" value="Unité" />
-            <select id="unite_id" v-model="form.unite_id" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
-              <option value="">Choisir...</option>
+            <select id="unite_id" v-model="form.unite_id"
+              class="mt-1 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
+              <option value="">Choisir…</option>
               <option v-for="u in unites" :key="u.id" :value="u.id">{{ u.nom }}</option>
             </select>
             <InputError class="mt-1" :message="form.errors.unite_id" />
@@ -194,10 +194,11 @@ function basculer(a) {
             <InputError class="mt-1" :message="form.errors.prix_vente" />
           </div>
         </div>
-
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="mt-6 flex justify-end gap-3">
           <SecondaryButton type="button" @click="show = false">Annuler</SecondaryButton>
-          <PrimaryButton :disabled="form.processing">Enregistrer</PrimaryButton>
+          <PrimaryButton :disabled="form.processing">
+            {{ form.processing ? 'Enregistrement…' : 'Enregistrer' }}
+          </PrimaryButton>
         </div>
       </form>
     </Modal>

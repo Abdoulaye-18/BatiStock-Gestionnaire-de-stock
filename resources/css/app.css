@@ -1,3 +1,114 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+  .btn-gradient {
+    @apply bg-gradient-to-br from-[#102A4C] to-[#1265D8] text-white shadow-sm transition;
+  }
+
+  .btn-gradient:hover {
+    @apply from-[#0C2340] to-[#1058bd] shadow-md;
+  }
+
+  .btn-gradient-dark {
+    @apply bg-gradient-to-br from-[#0B1F3A] to-[#0D55B8] text-white shadow-md transition;
+  }
+
+  .btn-gradient-dark:hover {
+    @apply from-[#07162B] to-[#0A489E] shadow-lg;
+  }
+
+  .btn-movement-entry {
+    @apply bg-gradient-to-r from-[#047857] to-[#10B981] text-white shadow-sm transition;
+  }
+
+  .btn-movement-entry:hover {
+    @apply from-[#065F46] to-[#059669] shadow-md;
+  }
+
+  .btn-movement-exit {
+    @apply bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white shadow-sm transition;
+  }
+
+  .btn-movement-exit:hover {
+    @apply from-[#991B1B] to-[#DC2626] shadow-md;
+  }
+
+  .btn-movement-adjustment {
+    @apply bg-gradient-to-r from-[#C2410C] to-[#F97316] text-white shadow-sm transition;
+  }
+
+  .btn-movement-adjustment:hover {
+    @apply from-[#9A3412] to-[#EA580C] shadow-md;
+  }
+
+  .btn-movement-transfer {
+    @apply bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] text-white shadow-sm transition;
+  }
+
+  .btn-movement-transfer:hover {
+    @apply from-[#5B21B6] to-[#7C3AED] shadow-md;
+  }
+
+  .app-main input:not([type='checkbox']):not([type='radio']),
+  .app-main select,
+  .app-main textarea,
+  .modal-panel input:not([type='checkbox']):not([type='radio']),
+  .modal-panel select,
+  .modal-panel textarea {
+    @apply rounded-xl border-[#D7E3F3] bg-[#F8FBFF] shadow-sm;
+  }
+
+  .app-main input:focus,
+  .app-main select:focus,
+  .app-main textarea:focus,
+  .modal-panel input:focus,
+  .modal-panel select:focus,
+  .modal-panel textarea:focus {
+    @apply border-[#1265D8] bg-white outline-none ring-4 ring-[#1265D8]/10;
+  }
+
+  .modal-panel label {
+    @apply text-xs font-semibold uppercase tracking-wide text-[#60748F];
+  }
+
+  .modal-panel form {
+    @apply bg-gradient-to-br from-white via-white to-[#F6F9FF];
+  }
+
+  .app-main table,
+  .modal-panel table {
+    @apply border-separate border-spacing-0;
+  }
+
+  .app-main table thead tr,
+  .modal-panel table thead tr {
+    @apply border-b border-[#DCE8F7] bg-transparent;
+  }
+
+  .app-main table thead th,
+  .modal-panel table thead th {
+    @apply border-b border-[#D6E5F8] bg-[#E4F0FF];
+  }
+
+  .app-main table thead th:first-child,
+  .modal-panel table thead th:first-child {
+    @apply rounded-tl-xl;
+  }
+
+  .app-main table thead th:last-child,
+  .modal-panel table thead th:last-child {
+    @apply rounded-tr-xl;
+  }
+
+  .app-main table tbody tr,
+  .modal-panel table tbody tr {
+    @apply border-[#DCE8F7];
+  }
+
+  .app-main table tbody tr:hover,
+  .modal-panel table tbody tr:hover {
+    @apply bg-[#F5F9FF];
+  }
+}

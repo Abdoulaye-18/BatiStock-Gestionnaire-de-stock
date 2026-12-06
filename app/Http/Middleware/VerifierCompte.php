@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 class VerifierCompte
 {
     /** Seules pages accessibles tant que le mot de passe temporaire n'a pas été changé. */
-    private const ROUTES_AUTORISEES = ['profile.edit', 'profile.update', 'password.update', 'logout'];
+    private const ROUTES_AUTORISEES = ['profile.edit', 'password.update', 'logout'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -126,56 +126,61 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
   <AppLayout>
     <div class="mb-6 flex items-end justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Commandes clients</h1>
-        <p class="text-slate-500">Création, confirmation et préparation des commandes</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Commandes clients</h1>
+        <p class="text-sm text-[#64748B]">Création, confirmation et préparation des commandes</p>
       </div>
       <button v-if="peutModifier" @click="ouvrirCreation"
-        class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
         <Plus :size="16" /> Nouvelle commande
       </button>
     </div>
 
     <div class="mb-4 flex flex-wrap gap-3">
       <div class="relative">
-        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
         <input v-model="f.q" placeholder="N° ou client..."
-          class="rounded-xl border-0 bg-white py-2.5 pl-9 pr-4 text-sm shadow-sm focus:ring-2 focus:ring-blue-400" />
+          class="rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-4 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
       </div>
-      <select v-model="f.statut" class="rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm">
+      <select v-model="f.statut"
+        class="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100">
         <option value="">Tous les statuts</option>
         <option v-for="(label, key) in statuts" :key="key" :value="key">{{ label }}</option>
       </select>
     </div>
 
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">N°</th>
-            <th class="px-3 py-2 font-medium">Client</th>
-            <th class="px-3 py-2 font-medium">Date</th>
-            <th class="px-3 py-2 font-medium">Montant</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
-            <th class="px-3 py-2 text-right font-medium">Détail</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">N°</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Client</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Date</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Montant</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Détail</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="c in commandes.data" :key="c.id" class="border-t border-slate-100">
-            <td class="px-3 py-3 font-mono text-xs">{{ c.numero }}</td>
-            <td class="px-3 py-3 font-medium">{{ c.client }}</td>
-            <td class="px-3 py-3">{{ c.date }}</td>
-            <td class="px-3 py-3">{{ fcfa(c.montant_total) }}</td>
-            <td class="px-3 py-3"><StatusBadge :label="statuts[c.statut]" :type="badges[c.statut]" /></td>
-            <td class="px-3 py-3 text-right">
-              <button @click="ouvrirDetail(c)" class="text-slate-500 hover:text-blue-600"><Eye :size="18" /></button>
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="c in commandes.data" :key="c.id" class="transition hover:bg-[#F5F8FC]">
+            <td class="px-4 py-3 font-mono text-xs text-[#172B4D]">{{ c.numero }}</td>
+            <td class="px-4 py-3 font-medium text-[#172B4D]">{{ c.client }}</td>
+            <td class="px-4 py-3 text-[#172B4D]">{{ c.date }}</td>
+            <td class="px-4 py-3 text-[#172B4D]">{{ fcfa(c.montant_total) }}</td>
+            <td class="px-4 py-3"><StatusBadge :label="statuts[c.statut]" :type="badges[c.statut]" /></td>
+            <td class="px-4 py-3 text-right">
+              <button @click="ouvrirDetail(c)" title="Voir le détail" class="rounded-lg border border-[#D7E3F3] bg-[#F3F8FF] p-1.5 text-[#315A8F] shadow-sm transition hover:border-[#1265D8] hover:bg-[#EAF3FF] hover:text-[#0D4FAF] hover:shadow-md">
+                <Eye :size="18" />
+              </button>
             </td>
           </tr>
           <tr v-if="!commandes.data.length">
-            <td colspan="6" class="px-3 py-8 text-center text-slate-400">Aucune commande.</td>
+            <td colspan="6" class="px-4 py-10 text-center text-sm text-[#64748B]">Aucune commande.</td>
           </tr>
         </tbody>
       </table>
-      <Pagination :page="commandes" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="commandes" />
+      </div>
     </div>
 
     <!-- Détail -->
@@ -183,44 +188,46 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
       <div v-if="detail" class="space-y-4 p-6">
         <div class="flex items-start justify-between">
           <div>
-            <h2 class="text-lg font-semibold text-blue-950">Commande {{ detail.numero }}</h2>
-            <p class="text-sm text-slate-500">{{ detail.client }} · le {{ detail.date }} · par {{ detail.createur }}</p>
+            <h2 class="text-base font-semibold text-[#102A4C]">Commande {{ detail.numero }}</h2>
+            <p class="text-sm text-[#64748B]">{{ detail.client }} · le {{ detail.date }} · par {{ detail.createur }}</p>
           </div>
           <StatusBadge :label="statuts[detail.statut]" :type="badges[detail.statut]" />
         </div>
 
-        <p class="text-sm"><span class="font-medium">Adresse de livraison :</span> {{ detail.adresse_destination }}</p>
+        <p class="text-sm text-[#172B4D]"><span class="font-medium">Adresse de livraison :</span> {{ detail.adresse_destination }}</p>
 
-        <table class="w-full text-left text-sm">
-          <thead class="text-slate-500">
-            <tr>
-              <th class="py-2 font-medium">Article</th>
-              <th class="py-2 font-medium">Commandé</th>
-              <th class="py-2 font-medium">Livré</th>
-              <th class="py-2 font-medium">En stock</th>
-              <th class="py-2 font-medium">Prix unit.</th>
-              <th class="py-2 text-right font-medium">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="l in detail.lignes" :key="l.id" class="border-t border-slate-100">
-              <td class="py-2">
-                <p class="font-medium">{{ l.article }}</p>
-                <p class="font-mono text-xs text-slate-400">{{ l.reference }}</p>
-              </td>
-              <td class="py-2">{{ l.quantite }} {{ l.unite }}</td>
-              <td class="py-2">{{ l.quantite_livree }} {{ l.unite }}</td>
-              <td class="py-2"
-                :class="l.disponible < l.quantite - l.quantite_livree ? 'font-semibold text-red-600' : 'text-emerald-600'">
-                {{ l.disponible }} {{ l.unite }}
-              </td>
-              <td class="py-2">{{ fcfa(l.prix_unitaire) }}</td>
-              <td class="py-2 text-right">{{ fcfa(l.quantite * l.prix_unitaire) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Article</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Commandé</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Livré</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">En stock</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Prix unit.</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#E2E8F0]">
+              <tr v-for="l in detail.lignes" :key="l.id" class="transition hover:bg-[#F5F8FC]">
+                <td class="px-4 py-3 text-[#172B4D]">
+                  <p class="font-medium">{{ l.article }}</p>
+                  <p class="font-mono text-xs text-[#64748B]">{{ l.reference }}</p>
+                </td>
+                <td class="px-4 py-3 text-[#172B4D]">{{ l.quantite }} {{ l.unite }}</td>
+                <td class="px-4 py-3 text-[#172B4D]">{{ l.quantite_livree }} {{ l.unite }}</td>
+                <td class="px-4 py-3"
+                  :class="l.disponible < l.quantite - l.quantite_livree ? 'font-semibold text-red-600' : 'text-emerald-600'">
+                  {{ l.disponible }} {{ l.unite }}
+                </td>
+                <td class="px-4 py-3 text-[#172B4D]">{{ fcfa(l.prix_unitaire) }}</td>
+                <td class="px-4 py-3 text-right text-[#172B4D]">{{ fcfa(l.quantite * l.prix_unitaire) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-        <p class="text-right text-base font-semibold text-blue-950">Total : {{ fcfa(detail.montant_total) }}</p>
+        <p class="text-right text-base font-semibold text-[#102A4C]">Total : {{ fcfa(detail.montant_total) }}</p>
 
         <p v-if="erreurAction" class="rounded-lg bg-red-100 p-3 text-sm text-red-800">{{ erreurAction }}</p>
 
@@ -232,7 +239,7 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
           <div class="flex justify-end gap-3">
             <SecondaryButton @click="montrerAnnulation = false">Retour</SecondaryButton>
             <button @click="agir('annuler', { motif_annulation: motif })"
-              class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+              class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
               Confirmer l'annulation
             </button>
           </div>
@@ -240,19 +247,19 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
 
         <div v-else-if="peutModifier" class="flex flex-wrap justify-end gap-3">
           <button v-if="peutAnnuler" @click="montrerAnnulation = true"
-            class="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+            class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">
             <X :size="16" /> Annuler
           </button>
           <button v-if="detail.statut === 'brouillon'" @click="ouvrirEdition(detail)"
-            class="flex items-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+            class="inline-flex items-center gap-2 rounded-xl bg-[#64748B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">
             <Pencil :size="16" /> Modifier
           </button>
           <button v-if="detail.statut === 'brouillon'" @click="agir('confirmer')"
-            class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
             <Check :size="16" /> Confirmer
           </button>
           <button v-if="detail.statut === 'confirmee'" @click="agir('preparer')"
-            class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+            class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
             <PackageCheck :size="16" /> Passer en préparation
           </button>
         </div>
@@ -266,7 +273,7 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
     <!-- Formulaire -->
     <Modal :show="showForm" max-width="2xl" @close="showForm = false">
       <form @submit.prevent="enregistrer" class="space-y-4 p-6">
-        <h2 class="text-lg font-semibold text-blue-950">
+        <h2 class="mb-5 text-base font-semibold text-[#102A4C]">
           {{ editing ? `Modifier ${editing.numero}` : 'Nouvelle commande' }}
         </h2>
 
@@ -274,7 +281,7 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
           <div>
             <InputLabel for="client" value="Client" />
             <select id="client" v-model="form.client_id" @change="choisirClient"
-              class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
+              class="mt-1 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
               <option value="">Choisir...</option>
               <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.nom }}</option>
             </select>
@@ -298,16 +305,16 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
           <div v-for="(l, i) in form.lignes" :key="i" class="mt-2">
             <div class="flex items-center gap-2">
               <select v-model="l.article_id" @change="choisirArticle(l)"
-                class="block flex-1 rounded-md border-gray-300 text-sm shadow-sm">
+                class="block flex-1 rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
                 <option value="">Article...</option>
                 <option v-for="a in articles" :key="a.id" :value="a.id">{{ a.label }}</option>
               </select>
               <input type="number" min="1" v-model="l.quantite" title="Quantité"
-                class="w-20 rounded-md border-gray-300 text-sm shadow-sm" />
-              <span class="w-12 text-xs text-slate-500">{{ uniteDe(l.article_id) }}</span>
+                class="w-20 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
+              <span class="w-12 text-xs text-[#64748B]">{{ uniteDe(l.article_id) }}</span>
               <input type="number" min="0" step="0.01" v-model="l.prix_unitaire" title="Prix unitaire"
-                class="w-28 rounded-md border-gray-300 text-sm shadow-sm" />
-              <button type="button" @click="retirerLigne(i)" class="text-slate-400 hover:text-red-600">
+                class="w-28 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
+              <button type="button" @click="retirerLigne(i)" class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-[#EAF3FF] hover:text-red-600">
                 <Trash2 :size="16" />
               </button>
             </div>
@@ -315,12 +322,12 @@ const peutAnnuler = computed(() => ['brouillon', 'confirmee', 'en_preparation'].
               :message="form.errors[`lignes.${i}.article_id`] ?? form.errors[`lignes.${i}.quantite`] ?? form.errors[`lignes.${i}.prix_unitaire`]" />
           </div>
           <InputError class="mt-1" :message="form.errors.lignes" />
-          <button type="button" @click="ajouterLigne" class="mt-3 text-sm font-medium text-blue-600 hover:underline">
+          <button type="button" @click="ajouterLigne" class="mt-3 text-sm font-semibold text-[#1265D8] hover:underline">
             + Ajouter un article
           </button>
         </div>
 
-        <p class="text-right text-sm text-slate-500">Total estimé : <strong>{{ fcfa(totalApercu) }}</strong></p>
+        <p class="text-right text-sm text-[#64748B]">Total estimé : <strong class="text-[#172B4D]">{{ fcfa(totalApercu) }}</strong></p>
 
         <div class="flex justify-end gap-3 pt-2">
           <SecondaryButton type="button" @click="showForm = false">Annuler</SecondaryButton>

@@ -1,17 +1,14 @@
 <script setup>
 defineProps({
-    type: {
-        type: String,
-        default: 'button',
-    },
-});
+  type: { type: String, default: 'button' },
+})
 </script>
 
 <template>
-    <button
-        :type="type"
-        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition duration-150 ease-in-out hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-25"
-    >
-        <slot />
-    </button>
+  <button
+    :type="type"
+    class="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#172B4D] shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <slot />
+  </button>
 </template>

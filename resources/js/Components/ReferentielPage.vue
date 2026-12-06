@@ -9,7 +9,6 @@ import InputError from '@/Components/InputError.vue'
 import PrimaryButton from '@/Components/PrimaryButton.vue'
 import SecondaryButton from '@/Components/SecondaryButton.vue'
 
-// fields : [{ key, label, type?: 'select', options?: [{value,label}], default?, display?, required? }]
 const props = defineProps({
   title: String,
   subtitle: String,
@@ -49,65 +48,88 @@ function submit() {
 }
 
 function remove(row) {
-  if (confirm('Supprimer cet élément ?')) {
+  if (confirm(`Supprimer « ${row[props.fields[0]?.display ?? props.fields[0]?.key] ?? 'cet élément'} » ?`)) {
     router.delete(route(`${props.base}.destroy`, row.id), { preserveScroll: true })
   }
 }
 </script>
 
 <template>
-  <div class="mb-6 flex items-end justify-between">
+  <!-- En-tête de page -->
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-bold text-blue-950">{{ title }}</h1>
-      <p class="text-slate-500">{{ subtitle }}</p>
+      <h1 class="text-2xl font-bold text-[#102A4C]">{{ title }}</h1>
+      <p class="text-sm text-[#64748B]">{{ subtitle }}</p>
     </div>
     <button v-if="peutCreer" @click="openCreate"
-      class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-      <Plus :size="16" /> Nouveau
+      class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+      <Plus :size="15" /> Nouveau
     </button>
   </div>
 
-  <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+  <!-- Tableau -->
+  <div class="app-table overflow-x-auto rounded-2xl border border-[#DCE8F7] bg-white shadow-sm">
     <table class="w-full text-left text-sm">
-      <thead class="text-slate-500">
-        <tr>
-          <th v-for="f in fields" :key="f.key" class="px-3 py-2 font-medium">{{ f.label }}</th>
-          <th v-if="canEdit" class="px-3 py-2 text-right font-medium">Actions</th>
+      <thead>
+        <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+          <th v-for="f in fields" :key="f.key"
+            class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            {{ f.label }}
+          </th>
+          <th v-if="canEdit" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            Actions
+          </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.id" class="border-t border-slate-100">
-          <td v-for="f in fields" :key="f.key" class="px-3 py-3">{{ row[f.display ?? f.key] || '-' }}</td>
-          <td v-if="canEdit" class="px-3 py-3">
-            <div class="flex justify-end gap-3 text-slate-500">
-              <button @click="openEdit(row)" class="hover:text-blue-600"><Pencil :size="16" /></button>
-              <button v-if="canDelete" @click="remove(row)" class="hover:text-red-600"><Trash2 :size="16" /></button>
+      <tbody class="divide-y divide-[#E2E8F0]">
+        <tr v-for="row in rows" :key="row.id" class="transition hover:bg-[#F5F8FC]">
+          <td v-for="f in fields" :key="f.key" class="px-4 py-3 text-[#172B4D]">
+            {{ row[f.display ?? f.key] || '-' }}
+          </td>
+          <td v-if="canEdit" class="px-4 py-3">
+            <div class="flex justify-end gap-2">
+              <button @click="openEdit(row)" title="Modifier"
+                class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-[#EAF3FF] hover:text-[#1265D8]">
+                <Pencil :size="15" />
+              </button>
+              <button v-if="canDelete" @click="remove(row)" title="Supprimer"
+                class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-red-600">
+                <Trash2 :size="15" />
+              </button>
             </div>
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="fields.length + 1" class="px-3 py-8 text-center text-slate-400">Aucun élément.</td>
+          <td :colspan="fields.length + (canEdit ? 1 : 0)"
+            class="px-4 py-10 text-center text-sm text-[#64748B]">
+            Aucun élément enregistré.
+          </td>
         </tr>
       </tbody>
     </table>
   </div>
 
+  <!-- Modal formulaire -->
   <Modal :show="show" max-width="md" @close="show = false">
-    <form @submit.prevent="submit" class="space-y-4 p-6">
-      <h2 class="text-lg font-semibold text-blue-950">{{ editing ? 'Modifier' : 'Nouveau' }}</h2>
-      <div v-for="f in fields" :key="f.key">
-        <InputLabel :for="f.key" :value="f.label" />
-        <select v-if="f.type === 'select'" :id="f.key" v-model="form[f.key]"
-          class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
-          <option v-if="!f.required" value="">Aucun</option>
-          <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-        <TextInput v-else :id="f.key" v-model="form[f.key]" class="mt-1 block w-full" />
-        <InputError class="mt-1" :message="form.errors[f.key]" />
+    <form @submit.prevent="submit" class="p-6">
+      <h2 class="mb-5 text-base font-semibold text-[#102A4C]">{{ editing ? 'Modifier' : 'Nouveau' }}</h2>
+      <div class="space-y-4">
+        <div v-for="f in fields" :key="f.key">
+          <InputLabel :for="f.key" :value="f.label" />
+          <select v-if="f.type === 'select'" :id="f.key" v-model="form[f.key]"
+            class="mt-1 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
+            <option v-if="!f.required" value="">Aucun</option>
+            <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+          <TextInput v-else :id="f.key" v-model="form[f.key]" class="mt-1 block w-full" />
+          <InputError class="mt-1" :message="form.errors[f.key]" />
+        </div>
       </div>
-      <div class="flex justify-end gap-3 pt-2">
+      <div class="mt-6 flex justify-end gap-3">
         <SecondaryButton type="button" @click="show = false">Annuler</SecondaryButton>
-        <PrimaryButton :disabled="form.processing">Enregistrer</PrimaryButton>
+        <PrimaryButton :disabled="form.processing">
+          {{ form.processing ? 'Enregistrement…' : 'Enregistrer' }}
+        </PrimaryButton>
       </div>
     </form>
   </Modal>

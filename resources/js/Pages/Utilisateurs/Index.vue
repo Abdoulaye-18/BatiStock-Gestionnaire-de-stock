@@ -84,52 +84,57 @@ function reinitialiser(u) {
   <AppLayout>
     <div class="mb-6 flex items-end justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Utilisateurs</h1>
-        <p class="text-slate-500">Comptes, rôles et accès à l'application</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Utilisateurs</h1>
+        <p class="text-sm text-[#64748B]">Comptes, rôles et accès à l'application</p>
       </div>
       <button @click="ouvrirCreation"
-        class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-        <Plus :size="16" /> Nouvel utilisateur
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Plus :size="15" /> Nouvel utilisateur
       </button>
     </div>
 
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">Nom</th>
-            <th class="px-3 py-2 font-medium">Email</th>
-            <th class="px-3 py-2 font-medium">Rôle</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
-            <th class="px-3 py-2 text-right font-medium">Actions</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Nom</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Email</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Rôle</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Actions</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="u in utilisateurs" :key="u.id" class="border-t border-slate-100" :class="{ 'opacity-60': !u.actif }">
-            <td class="px-3 py-3 font-medium">
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="u in utilisateurs" :key="u.id" class="transition hover:bg-[#F5F8FC]" :class="{ 'opacity-60': !u.actif }">
+            <td class="px-4 py-3 font-medium text-[#172B4D]">
               {{ u.name }}
-              <span v-if="u.id === moiId" class="text-xs font-normal text-slate-400">(vous)</span>
+              <span v-if="u.id === moiId" class="text-xs font-normal text-[#64748B]">(vous)</span>
             </td>
-            <td class="px-3 py-3">{{ u.email }}</td>
-            <td class="px-3 py-3">
+            <td class="px-4 py-3 text-[#64748B]">{{ u.email }}</td>
+            <td class="px-4 py-3">
               <StatusBadge :label="u.role" :type="badgesRole[u.role_code] ?? 'gray'" />
-              <span v-if="u.chantiers_actifs" class="ml-2 text-xs text-slate-400">{{ u.chantiers_actifs }} chantier(s)</span>
+              <span v-if="u.chantiers_actifs" class="ml-2 text-xs text-[#64748B]">{{ u.chantiers_actifs }} chantier(s)</span>
             </td>
-            <td class="px-3 py-3">
+            <td class="px-4 py-3">
               <div class="flex flex-wrap gap-1">
                 <StatusBadge :label="u.actif ? 'Actif' : 'Désactivé'" :type="u.actif ? 'success' : 'danger'" />
                 <StatusBadge v-if="u.doit_changer_mot_de_passe" label="Mot de passe temporaire" type="warning" />
               </div>
             </td>
-            <td class="px-3 py-3">
-              <div class="flex justify-end gap-3 text-slate-500">
-                <button @click="ouvrirEdition(u)" title="Modifier" class="hover:text-blue-600"><Pencil :size="16" /></button>
+            <td class="px-4 py-3">
+              <div class="flex justify-end gap-1.5">
+                <button @click="ouvrirEdition(u)" title="Modifier"
+                  class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-[#EAF3FF] hover:text-[#1265D8]">
+                  <Pencil :size="15" />
+                </button>
                 <template v-if="u.id !== moiId">
-                  <button @click="reinitialiser(u)" title="Réinitialiser le mot de passe" class="hover:text-orange-600">
-                    <KeyRound :size="16" />
+                  <button @click="reinitialiser(u)" title="Réinitialiser le mot de passe"
+                    class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-orange-50 hover:text-orange-600">
+                    <KeyRound :size="15" />
                   </button>
-                  <button @click="basculer(u)" :title="u.actif ? 'Désactiver' : 'Réactiver'" class="hover:text-red-600">
-                    <Power :size="16" />
+                  <button @click="basculer(u)" :title="u.actif ? 'Désactiver' : 'Réactiver'"
+                    class="rounded-lg p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-red-600">
+                    <Power :size="15" />
                   </button>
                 </template>
               </div>
@@ -141,33 +146,36 @@ function reinitialiser(u) {
 
     <!-- Formulaire -->
     <Modal :show="show" max-width="md" @close="show = false">
-      <form @submit.prevent="enregistrer" class="space-y-4 p-6">
-        <h2 class="text-lg font-semibold text-blue-950">{{ editing ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h2>
+      <form @submit.prevent="enregistrer" class="p-6">
+        <h2 class="mb-5 text-base font-semibold text-[#102A4C]">{{ editing ? "Modifier l'utilisateur" : 'Nouvel utilisateur' }}</h2>
 
-        <div>
-          <InputLabel for="name" value="Nom complet" />
-          <TextInput id="name" v-model="form.name" class="mt-1 block w-full" />
-          <InputError class="mt-1" :message="form.errors.name" />
-        </div>
-        <div>
-          <InputLabel for="email" value="Email" />
-          <TextInput id="email" type="email" v-model="form.email" class="mt-1 block w-full" />
-          <InputError class="mt-1" :message="form.errors.email" />
-        </div>
-        <div>
-          <InputLabel for="role" value="Rôle" />
-          <select id="role" v-model="form.role_id" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm">
-            <option value="">Choisir...</option>
-            <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.nom }}</option>
-          </select>
-          <InputError class="mt-1" :message="form.errors.role_id" />
+        <div class="space-y-4">
+          <div>
+            <InputLabel for="name" value="Nom complet" />
+            <TextInput id="name" v-model="form.name" class="mt-1 block w-full" />
+            <InputError class="mt-1" :message="form.errors.name" />
+          </div>
+          <div>
+            <InputLabel for="email" value="Email" />
+            <TextInput id="email" type="email" v-model="form.email" class="mt-1 block w-full" />
+            <InputError class="mt-1" :message="form.errors.email" />
+          </div>
+          <div>
+            <InputLabel for="role" value="Rôle" />
+            <select id="role" v-model="form.role_id"
+              class="mt-1 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:ring-2 focus:ring-blue-100">
+              <option value="">Choisir...</option>
+              <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.nom }}</option>
+            </select>
+            <InputError class="mt-1" :message="form.errors.role_id" />
+          </div>
+
+          <p v-if="!editing" class="rounded-xl border border-blue-200 bg-[#EAF3FF] p-3 text-xs text-[#1265D8]">
+            Un mot de passe temporaire sera généré et affiché une seule fois. L'utilisateur devra le changer à sa première connexion.
+          </p>
         </div>
 
-        <p v-if="!editing" class="rounded-lg bg-blue-50 p-3 text-xs text-blue-800">
-          Un mot de passe temporaire sera généré et affiché une seule fois. L'utilisateur devra le changer à sa première connexion.
-        </p>
-
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="mt-6 flex justify-end gap-3">
           <SecondaryButton type="button" @click="show = false">Annuler</SecondaryButton>
           <PrimaryButton :disabled="form.processing">{{ editing ? 'Enregistrer' : 'Créer le compte' }}</PrimaryButton>
         </div>
@@ -176,23 +184,23 @@ function reinitialiser(u) {
 
     <!-- Mot de passe temporaire -->
     <Modal :show="!!secret" max-width="md" @close="secret = null">
-      <div v-if="secret" class="space-y-4 p-6">
-        <h2 class="text-lg font-semibold text-blue-950">Mot de passe temporaire</h2>
-        <p class="text-sm text-slate-600">
-          Communiquez ces identifiants à l'utilisateur. Ce mot de passe <strong>ne sera plus affiché</strong> :
+      <div v-if="secret" class="p-6">
+        <h2 class="mb-4 text-base font-semibold text-[#102A4C]">Mot de passe temporaire</h2>
+        <p class="text-sm text-[#64748B]">
+          Communiquez ces identifiants à l'utilisateur. Ce mot de passe <strong class="text-[#172B4D]">ne sera plus affiché</strong> :
           il devra le remplacer dès sa première connexion.
         </p>
-        <div class="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
-          <p><span class="text-slate-500">Email :</span> <span class="font-medium">{{ secret.email }}</span></p>
+        <div class="mt-4 space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F5F8FC] p-4 text-sm">
+          <p><span class="text-[#64748B]">Email :</span> <span class="font-medium text-[#172B4D]">{{ secret.email }}</span></p>
           <p>
-            <span class="text-slate-500">Mot de passe :</span>
-            <span class="select-all font-mono text-base font-semibold text-blue-950">{{ secret.valeur }}</span>
+            <span class="text-[#64748B]">Mot de passe :</span>
+            <span class="select-all font-mono text-base font-semibold text-[#102A4C]">{{ secret.valeur }}</span>
           </p>
         </div>
-        <div class="flex justify-end gap-3">
+        <div class="mt-5 flex justify-end gap-3">
           <button type="button" @click="copier"
-            class="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium hover:bg-slate-200">
-            <component :is="copie ? Check : Copy" :size="16" /> {{ copie ? 'Copié' : 'Copier' }}
+            class="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-medium text-[#172B4D] shadow-sm transition hover:bg-[#F5F8FC]">
+            <component :is="copie ? Check : Copy" :size="15" /> {{ copie ? 'Copié ✓' : 'Copier' }}
           </button>
           <PrimaryButton @click="secret = null">J'ai noté le mot de passe</PrimaryButton>
         </div>

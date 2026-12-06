@@ -99,51 +99,57 @@ onMounted(() => {
   <AppLayout>
     <div class="mb-6 flex items-end justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Demandes de chantier</h1>
-        <p class="text-slate-500">Demandes d'approvisionnement en matériaux</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Demandes de matériaux</h1>
+        <p class="text-sm text-[#64748B]">Demandes d'approvisionnement en matériaux</p>
       </div>
       <button v-if="peutCreer" @click="ouvrirCreation"
-        class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-        <Plus :size="16" /> Nouvelle demande
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Plus :size="15" /> Nouvelle demande
       </button>
     </div>
 
-    <select v-model="filtre" class="mb-4 rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm">
+    <select v-model="filtre"
+      class="mb-4 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none">
       <option value="">Tous les statuts</option>
       <option v-for="(label, key) in statuts" :key="key" :value="key">{{ label }}</option>
     </select>
 
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">N°</th>
-            <th class="px-3 py-2 font-medium">Chantier</th>
-            <th class="px-3 py-2 font-medium">Demandeur</th>
-            <th class="px-3 py-2 font-medium">Souhaitée le</th>
-            <th class="px-3 py-2 font-medium">Articles</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
-            <th class="px-3 py-2 text-right font-medium">Détail</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">N°</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Chantier</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Demandeur</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Souhaitée le</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Articles</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[#64748B]">Détail</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="d in demandes.data" :key="d.id" class="border-t border-slate-100">
-            <td class="px-3 py-3 font-mono text-xs">{{ d.numero }}</td>
-            <td class="px-3 py-3 font-medium">{{ d.chantier }}</td>
-            <td class="px-3 py-3">{{ d.demandeur }}</td>
-            <td class="px-3 py-3">{{ d.date_souhaitee ?? '-' }}</td>
-            <td class="px-3 py-3">{{ d.lignes.length }}</td>
-            <td class="px-3 py-3"><StatusBadge :label="statuts[d.statut]" :type="badges[d.statut]" /></td>
-            <td class="px-3 py-3 text-right">
-              <button @click="ouvrirDetail(d)" class="text-slate-500 hover:text-blue-600"><Eye :size="18" /></button>
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="d in demandes.data" :key="d.id" class="transition hover:bg-[#F5F8FC]">
+            <td class="px-4 py-3 font-mono text-xs text-[#64748B]">{{ d.numero }}</td>
+            <td class="px-4 py-3 font-medium text-[#172B4D]">{{ d.chantier }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ d.demandeur }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ d.date_souhaitee ?? '-' }}</td>
+            <td class="px-4 py-3 text-[#172B4D]">{{ d.lignes.length }}</td>
+            <td class="px-4 py-3"><StatusBadge :label="statuts[d.statut]" :type="badges[d.statut]" /></td>
+            <td class="px-4 py-3 text-right">
+              <button @click="ouvrirDetail(d)"
+                title="Voir le détail" class="rounded-lg border border-[#D7E3F3] bg-[#F3F8FF] p-1.5 text-[#315A8F] shadow-sm transition hover:border-[#1265D8] hover:bg-[#EAF3FF] hover:text-[#0D4FAF] hover:shadow-md">
+                <Eye :size="16" />
+              </button>
             </td>
           </tr>
           <tr v-if="!demandes.data.length">
-            <td colspan="7" class="px-3 py-8 text-center text-slate-400">Aucune demande.</td>
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-[#64748B]">Aucune demande.</td>
           </tr>
         </tbody>
       </table>
-      <Pagination :page="demandes" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="demandes" />
+      </div>
     </div>
 
     <!-- Détail -->
@@ -220,7 +226,7 @@ onMounted(() => {
         <!-- Préparation par le gestionnaire -->
         <div v-if="detail.statut === 'approuvee' && peutPreparer" class="flex justify-end">
           <button @click="agir('preparer')"
-            class="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+            class="btn-gradient flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium">
             <PackageCheck :size="16" /> Passer en préparation
           </button>
         </div>

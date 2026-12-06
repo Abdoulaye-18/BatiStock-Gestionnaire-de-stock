@@ -101,7 +101,7 @@ function classe(colonne, v) {
   return ''
 }
 
-const selectClasse = 'rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm'
+const selectClasse = 'rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none'
 </script>
 
 <template>
@@ -109,12 +109,12 @@ const selectClasse = 'rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm'
   <AppLayout>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-3xl font-bold text-blue-950">Rapports</h1>
-        <p class="text-slate-500">Consultez, filtrez et exportez vos données en CSV</p>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Rapports</h1>
+        <p class="text-sm text-[#64748B]">Consultez, filtrez et exportez vos données en CSV</p>
       </div>
       <a :href="lienExport"
-        class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-emerald-700">
-        <Download :size="16" /> Exporter en CSV
+        class="btn-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
+        <Download :size="15" /> Exporter en CSV
       </a>
     </div>
 
@@ -122,7 +122,9 @@ const selectClasse = 'rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm'
     <div class="mb-4 flex flex-wrap gap-2">
       <button v-for="o in onglets" :key="o.cle" @click="choisir(o.cle)"
         class="rounded-xl px-4 py-2 text-sm font-medium transition"
-        :class="f.type === o.cle ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'">
+        :class="f.type === o.cle
+          ? 'btn-gradient text-white shadow-sm'
+          : 'border border-[#E2E8F0] bg-white text-[#172B4D] hover:bg-[#EAF3FF]'">
         {{ o.label }}
       </button>
     </div>
@@ -132,9 +134,9 @@ const selectClasse = 'rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm'
       <template v-if="visible('periode')">
         <input type="date" v-model="f.date_debut" :class="selectClasse" title="Du" />
         <input type="date" v-model="f.date_fin" :class="selectClasse" title="Au" />
-        <button @click="periode('mois')" class="text-sm font-medium text-blue-600 hover:underline">Ce mois</button>
-        <button @click="periode('30j')" class="text-sm font-medium text-blue-600 hover:underline">30 jours</button>
-        <button @click="periode('tout')" class="text-sm font-medium text-blue-600 hover:underline">Tout</button>
+        <button @click="periode('mois')" class="text-sm font-semibold text-[#1265D8] hover:underline">Ce mois</button>
+        <button @click="periode('30j')" class="text-sm font-semibold text-[#1265D8] hover:underline">30 jours</button>
+        <button @click="periode('tout')" class="text-sm font-semibold text-[#1265D8] hover:underline">Tout</button>
       </template>
 
       <select v-if="visible('article_id')" v-model="f.article_id" :class="selectClasse">
@@ -170,43 +172,50 @@ const selectClasse = 'rounded-xl border-0 bg-white py-2.5 text-sm shadow-sm'
     </div>
 
     <!-- Tableau -->
-    <div class="rounded-2xl bg-white p-4 shadow-sm">
-      <div class="mb-3 flex items-center gap-2 text-slate-500">
-        <FileSpreadsheet :size="18" />
-        <h2 class="font-semibold text-blue-950">{{ titre }}</h2>
-        <span class="text-xs">· {{ lignes.total }} ligne(s)</span>
+    <div class="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+      <div class="flex items-center gap-2 border-b border-[#E2E8F0] px-4 py-3">
+        <FileSpreadsheet :size="17" class="text-[#1265D8]" />
+        <h2 class="text-sm font-semibold text-[#102A4C]">{{ titre }}</h2>
+        <span class="text-xs text-[#64748B]">· {{ lignes.total }} ligne(s)</span>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="text-slate-500">
-            <tr>
-              <th v-for="c in colonnes" :key="c.cle" class="px-3 py-2 font-medium"
-                :class="c.type !== 'texte' ? 'text-right' : ''">{{ c.label }}</th>
+          <thead>
+            <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+              <th v-for="c in colonnes" :key="c.cle"
+                class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]"
+                :class="c.type !== 'texte' ? 'text-right' : ''">
+                {{ c.label }}
+              </th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="(l, i) in lignes.data" :key="i" class="border-t border-slate-100">
-              <td v-for="c in colonnes" :key="c.cle" class="px-3 py-2.5"
+          <tbody class="divide-y divide-[#E2E8F0]">
+            <tr v-for="(l, i) in lignes.data" :key="i" class="transition hover:bg-[#F5F8FC]">
+              <td v-for="c in colonnes" :key="c.cle" class="px-4 py-3 text-[#172B4D]"
                 :class="[c.type !== 'texte' ? 'text-right' : '', classe(c, l[c.cle])]">
                 <StatusBadge v-if="c.cle === 'statut'" :label="l[c.cle]" :type="badgesStatut[l[c.cle]] ?? 'gray'" />
                 <template v-else>{{ valeur(c, l[c.cle]) }}</template>
               </td>
             </tr>
             <tr v-if="!lignes.data.length">
-              <td :colspan="colonnes.length" class="px-3 py-8 text-center text-slate-400">Aucune donnée pour ces critères.</td>
+              <td :colspan="colonnes.length" class="px-4 py-10 text-center text-sm text-[#64748B]">
+                Aucune donnée pour ces critères.
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <Pagination :page="lignes" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="lignes" />
+      </div>
     </div>
 
     <!-- Totaux -->
-    <div class="mt-4 grid gap-4 sm:grid-cols-3">
-      <div v-for="t in totaux" :key="t.label" class="rounded-2xl bg-white p-4 shadow-sm">
-        <p class="text-xs text-slate-500">{{ t.label }}</p>
-        <p class="text-2xl font-bold text-blue-950">{{ t.type === 'montant' ? fcfa(t.valeur) : nf.format(t.valeur) }}</p>
+    <div class="mt-5 grid gap-4 sm:grid-cols-3">
+      <div v-for="t in totaux" :key="t.label" class="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wide text-[#64748B]">{{ t.label }}</p>
+        <p class="mt-1 text-2xl font-bold text-[#102A4C]">{{ t.type === 'montant' ? fcfa(t.valeur) : nf.format(t.valeur) }}</p>
       </div>
     </div>
   </AppLayout>

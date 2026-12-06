@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Journal;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use App\Support\Journal;
 
 class PasswordController extends Controller
 {
@@ -15,24 +16,37 @@ class PasswordController extends Controller
      * Update the user's password.
      */
     public function update(Request $request): RedirectResponse
-{
-    $validated = $request->validateWithBag('updatePassword', [
-        'current_password' => ['required', 'current_password'],
-        'password' => ['required', Password::defaults(), 'confirmed', 'different:current_password'],
-    ]);
+    {
+        $user = $request->user();
+        $motDePasseTemporaire = (bool) $user->doit_changer_mot_de_passe;
+        $passwordRules = ['required', Password::defaults(), 'confirmed'];
 
-    $user = $request->user();
-    $etaitObligatoire = (bool) $user->doit_changer_mot_de_passe;
+        if ($motDePasseTemporaire) {
+            $passwordRules[] = function (string $attribute, mixed $value, Closure $fail) use ($user): void {
+                if (Hash::check($value, $user->password)) {
+                    $fail('Le nouveau mot de passe doit être différent du mot de passe temporaire.');
+                }
+            };
+        } else {
+            $passwordRules[] = 'different:current_password';
+        }
 
-    $user->forceFill([
-        'password' => Hash::make($validated['password']),
-        'doit_changer_mot_de_passe' => false,
-    ])->save();
+        $validated = $request->validateWithBag('updatePassword', [
+            'current_password' => $motDePasseTemporaire
+                ? ['nullable', 'current_password']
+                : ['required', 'current_password'],
+            'password' => $passwordRules,
+        ]);
 
-    Journal::log('mot_de_passe_modifie', 'utilisateur', $user->id);
+        $user->forceFill([
+            'password' => Hash::make($validated['password']),
+            'doit_changer_mot_de_passe' => false,
+        ])->save();
 
-    return $etaitObligatoire
-        ? redirect()->route('dashboard')->with('success', 'Mot de passe modifié.')
-        : back();
-}
+        Journal::log('mot_de_passe_modifie', 'utilisateur', $user->id);
+
+        return $motDePasseTemporaire
+            ? redirect()->route('dashboard')->with('success', 'Mot de passe modifié.')
+            : back();
+    }
 }

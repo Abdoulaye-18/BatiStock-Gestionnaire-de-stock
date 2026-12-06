@@ -16,8 +16,8 @@ watch(search, (v) => {
 })
 
 const statuts = {
-  ok: ['Normal', 'success'],
-  faible: ['Faible', 'warning'],
+  ok:      ['Normal', 'success'],
+  faible:  ['Faible', 'warning'],
   rupture: ['Rupture', 'danger'],
 }
 </script>
@@ -25,43 +25,57 @@ const statuts = {
 <template>
   <Head title="Stocks" />
   <AppLayout>
-    <h1 class="text-3xl font-bold text-blue-950">Stocks</h1>
-    <p class="mb-6 text-slate-500">Quantités disponibles par dépôt</p>
-
-    <div class="relative mb-4 w-72">
-      <Search :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-      <input v-model="search" placeholder="Nom ou référence..."
-        class="w-full rounded-xl border-0 bg-white py-2.5 pl-9 pr-4 text-sm shadow-sm focus:ring-2 focus:ring-blue-400" />
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-[#102A4C]">Stocks</h1>
+        <p class="text-sm text-[#64748B]">Quantités disponibles par dépôt</p>
+      </div>
     </div>
 
-    <div class="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
+    <!-- Recherche -->
+    <div class="relative mb-4 w-full max-w-sm">
+      <Search :size="15" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <input v-model="search" placeholder="Nom ou référence…"
+        class="w-full rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-4 text-sm text-[#172B4D] shadow-sm focus:border-[#1265D8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
+    </div>
+
+    <!-- Tableau -->
+    <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
       <table class="w-full text-left text-sm">
-        <thead class="text-slate-500">
-          <tr>
-            <th class="px-3 py-2 font-medium">Article</th>
-            <th v-for="e in entrepots" :key="e.id" class="px-3 py-2 font-medium">{{ e.nom }}</th>
-            <th class="px-3 py-2 font-medium">Total</th>
-            <th class="px-3 py-2 font-medium">Seuil</th>
-            <th class="px-3 py-2 font-medium">Statut</th>
+        <thead>
+          <tr class="border-b border-[#E2E8F0] bg-[#F5F8FC]">
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Article</th>
+            <th v-for="e in entrepots" :key="e.id" class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">{{ e.nom }}</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Total</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Seuil</th>
+            <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Statut</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="a in articles.data" :key="a.id" class="border-t border-slate-100">
-            <td class="px-3 py-3">
-              <p class="font-medium">{{ a.nom }}</p>
-              <p class="font-mono text-xs text-slate-400">{{ a.reference }}</p>
+        <tbody class="divide-y divide-[#E2E8F0]">
+          <tr v-for="a in articles.data" :key="a.id" class="transition hover:bg-[#F5F8FC]">
+            <td class="px-4 py-3">
+              <p class="font-medium text-[#172B4D]">{{ a.nom }}</p>
+              <p class="font-mono text-xs text-[#64748B]">{{ a.reference }}</p>
             </td>
-            <td v-for="e in entrepots" :key="e.id" class="px-3 py-3">{{ a.par_depot[e.id] ?? 0 }} {{ a.unite }}</td>
-            <td class="px-3 py-3 font-semibold">{{ a.total }} {{ a.unite }}</td>
-            <td class="px-3 py-3">{{ a.seuil }}</td>
-            <td class="px-3 py-3"><StatusBadge :label="statuts[a.statut][0]" :type="statuts[a.statut][1]" /></td>
+            <td v-for="e in entrepots" :key="e.id" class="px-4 py-3 text-[#172B4D]">
+              {{ a.par_depot[e.id] ?? 0 }} {{ a.unite }}
+            </td>
+            <td class="px-4 py-3 font-semibold text-[#102A4C]">{{ a.total }} {{ a.unite }}</td>
+            <td class="px-4 py-3 text-[#64748B]">{{ a.seuil }}</td>
+            <td class="px-4 py-3">
+              <StatusBadge :label="statuts[a.statut][0]" :type="statuts[a.statut][1]" />
+            </td>
           </tr>
           <tr v-if="!articles.data.length">
-            <td :colspan="entrepots.length + 4" class="px-3 py-8 text-center text-slate-400">Aucun article.</td>
+            <td :colspan="entrepots.length + 4" class="px-4 py-10 text-center text-sm text-[#64748B]">
+              Aucun article en stock.
+            </td>
           </tr>
         </tbody>
       </table>
-      <Pagination :page="articles" />
+      <div class="border-t border-[#E2E8F0] px-4">
+        <Pagination :page="articles" />
+      </div>
     </div>
   </AppLayout>
 </template>
