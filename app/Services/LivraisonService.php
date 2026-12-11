@@ -8,8 +8,12 @@ use App\Models\DemandeChantier;
 use App\Models\LigneCommande;
 use App\Models\LigneDemande;
 use App\Models\Livraison;
+use App\Models\Livreur;
+use App\Models\User;
+use App\Notifications\NotificationLivraison;
 use App\Support\Journal;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -103,6 +107,7 @@ class LivraisonService
             }
 
             Journal::log('livraison_planifiee', 'livraison', $livraison->id, "{$livraison->numero} ({$type} #{$source->id})");
+            $this->notifierLivreur($livraison, 'affectee');
 
             return $livraison;
         });
@@ -114,60 +119,238 @@ class LivraisonService
         $l = $this->verrouiller($livraison, ['planifiee']);
         $this->verifierRessourcesLibres($l);
 
-        $l->update(['statut' => 'en_cours']);
-        Journal::log('livraison_en_cours', 'livraison', $l->id, $l->numero);
+        $l->update(['statut' => 'en_cours', 'demarree_le' => now()]);        Journal::log('livraison_en_cours', 'livraison', $l->id, $l->numero);
     });
 }
 
-    /**
-     * Confirme la remise : enregistre les quantités réellement livrées, sort le stock
-     * pour ces quantités, met à jour la commande ou la demande. Tout ou rien.
+        /**
+     * Confirme la remise (saisie par le gestionnaire) : enregistre les quantités réellement livrées.
+     * Livraison déjà chargée : le stock est déjà sorti, on ne le touche pas.
+     * Livraison non chargée (remise directe) : le stock sort ici, pour les quantités livrées. Tout ou rien.
      */
     public function confirmer(Livraison $livraison, array $data): void
     {
         DB::transaction(function () use ($livraison, $data) {
             $l = $this->verrouiller($livraison, ['planifiee', 'en_cours']);
 
-            $saisies = collect($data['lignes'])->keyBy(fn ($x) => (int) $x['id']);
-            $lignes = $l->lignes()->with('article:id,reference,nom')->get();
+            $this->enregistrerResultat($l, $data['lignes'], $data['observation'] ?? null);
+        });
+    }
 
-            if ($saisies->count() !== $lignes->count() || $lignes->contains(fn ($x) => ! $saisies->has($x->id))) {
-                throw ValidationException::withMessages(['statut' => 'Toutes les lignes de la livraison doivent être renseignées.']);
+    /** Le gestionnaire remet les matériaux au livreur : le stock sort du dépôt pour les quantités prévues. */
+    public function charger(Livraison $livraison): void
+    {
+        DB::transaction(function () use ($livraison) {
+            $l = $this->verrouiller($livraison, ['planifiee']);
+
+            if ($l->chargee_le) {
+                throw ValidationException::withMessages(['statut' => "La livraison {$l->numero} est déjà chargée."]);
             }
 
-            $source = $l->commande_id
-                ? CommandeClient::whereKey($l->commande_id)->lockForUpdate()->firstOrFail()
-                : DemandeChantier::whereKey($l->demande_id)->lockForUpdate()->firstOrFail();
-
-            if ($source->statut === 'annulee') {
-                throw ValidationException::withMessages(['statut' => "La commande {$source->numero} est annulée."]);
+            if (! $l->livreur_id || ! $l->vehicule_id) {
+                throw ValidationException::withMessages(['statut' => 'Affectez un livreur et un véhicule avant le chargement.']);
             }
 
-            $totalPrevu = 0;
-            $totalLivre = 0;
+            foreach ($l->lignes()->with('article:id,reference')->get() as $ligne) {
+                try {
+                    $this->mouvements->sortie([
+                        'article_id' => $ligne->article_id,
+                        'entrepot_id' => $ligne->entrepot_id,
+                        'quantite' => $ligne->qte_prevue,
+                        'motif' => "Chargement {$l->numero}",
+                    ], 'livraison', $l->id);
+                } catch (ValidationException $e) {
+                    $message = collect($e->errors())->flatten()->first();
 
-            foreach ($lignes as $ligne) {
-                $saisie = $saisies[$ligne->id];
-                $livre = (int) $saisie['qte_livree'];
-                $motif = trim((string) ($saisie['motif_ecart'] ?? ''));
-                $ref = $ligne->article->reference;
+                    throw ValidationException::withMessages(['statut' => "{$ligne->article->reference} : {$message}"]);
+                }
+            }
 
-                if ($livre > $ligne->qte_prevue) {
-                    throw ValidationException::withMessages(['statut' => "{$ref} : impossible de livrer plus que le prévu ({$ligne->qte_prevue})."]);
+            $l->update(['chargee_le' => now(), 'chargee_par' => Auth::id()]);
+
+            Journal::log('livraison_chargee', 'livraison', $l->id, $l->numero);
+            $this->notifierLivreur($l, 'chargee');
+        });
+    }
+
+    /** Remet en stock les quantités chargées mais non livrées (livraison partielle, échouée ou report abandonné). */
+    public function retournerEnStock(Livraison $livraison): void
+    {
+        DB::transaction(function () use ($livraison) {
+            $l = $this->verrouiller($livraison, ['partiellement_livree', 'echouee', 'reportee']);
+
+            if (! $l->chargee_le) {
+                throw ValidationException::withMessages(['statut' => "Aucun retour à enregistrer : {$l->numero} n'a pas été chargée."]);
+            }
+
+            if ($l->retour_stock_le) {
+                throw ValidationException::withMessages(['statut' => "Le retour en stock de {$l->numero} est déjà enregistré."]);
+            }
+
+            $total = 0;
+
+            foreach ($l->lignes()->get() as $ligne) {
+                $reste = (int) $ligne->qte_prevue - (int) $ligne->qte_livree;
+
+                if ($reste <= 0) {
+                    continue;
                 }
 
-                if ($livre < $ligne->qte_prevue && $motif === '') {
-                    throw ValidationException::withMessages(['statut' => "{$ref} : un motif est obligatoire pour l'écart de livraison."]);
-                }
+                $this->mouvements->ajustement([
+                    'article_id' => $ligne->article_id,
+                    'entrepot_id' => $ligne->entrepot_id,
+                    'quantite' => $reste,
+                    'motif' => "Retour livraison {$l->numero} (non livré)",
+                ]);
 
-                $ligne->update(['qte_livree' => $livre, 'motif_ecart' => $motif ?: null]);
-                $totalPrevu += $ligne->qte_prevue;
-                $totalLivre += $livre;
+                $total += $reste;
+            }
 
-                if ($livre === 0) {
-                    continue; // rien n'a quitté le dépôt : aucun mouvement de stock
-                }
+            if ($total === 0) {
+                throw ValidationException::withMessages(['statut' => "Rien à remettre en stock pour {$l->numero}."]);
+            }
 
+            $l->update([
+                'retour_stock_le' => now(),
+                'terminee_le' => $l->terminee_le ?? now(),
+                // Un report abandonné devient un échec : le matériel est revenu au dépôt
+                'statut' => $l->statut === 'reportee' ? 'echouee' : $l->statut,
+            ]);
+
+            Journal::log('livraison_retour_stock', 'livraison', $l->id, "{$l->numero} : {$total} unité(s) remise(s) en stock");
+        });
+    }
+
+    /** Une livraison reportée repart (même chargement) avec une nouvelle date. */
+    public function reprogrammer(Livraison $livraison, array $data): void
+    {
+        DB::transaction(function () use ($livraison, $data) {
+            $l = $this->verrouiller($livraison, ['reportee']);
+
+            if (! $l->chargee_le || $l->retour_stock_le) {
+                throw ValidationException::withMessages(['statut' => "{$l->numero} ne peut plus être reprogrammée."]);
+            }
+
+            $l->update(['statut' => 'planifiee', 'date_prevue' => $data['date_prevue']]);
+
+            Journal::log('livraison_reprogrammee', 'livraison', $l->id, "{$l->numero} : {$l->date_prevue->format('d/m/Y')}");
+            $this->notifierLivreur($l, 'reprogrammee');
+        });
+    }
+
+        // ---------- Actions du livreur (application mobile) ----------
+
+    public function demarrerParLivreur(Livraison $livraison, Livreur $livreur): void
+    {
+        DB::transaction(function () use ($livraison, $livreur) {
+            $l = $this->verrouiller($livraison, ['planifiee']);
+            $this->verifierProprietaire($l, $livreur);
+
+            if (! $l->chargee_le) {
+                throw ValidationException::withMessages([
+                    'statut' => "Le chargement de {$l->numero} n'est pas encore validé par le gestionnaire.",
+                ]);
+            }
+
+            $this->verifierRessourcesLibres($l);
+
+            $l->update(['statut' => 'en_cours', 'demarree_le' => now()]);
+            Journal::log('livraison_en_cours', 'livraison', $l->id, "{$l->numero} (livreur)");
+        });
+    }
+
+    public function terminerParLivreur(Livraison $livraison, Livreur $livreur, array $data): void
+    {
+        DB::transaction(function () use ($livraison, $livreur, $data) {
+            $l = $this->verrouiller($livraison, ['en_cours']);
+            $this->verifierProprietaire($l, $livreur);
+
+            $this->enregistrerResultat($l, $data['lignes'], $data['observation'] ?? null, [
+                'receptionnaire' => $data['receptionnaire'],
+            ], $livreur);
+        });
+    }
+
+    public function signalerEchec(Livraison $livraison, Livreur $livreur, string $motif, ?string $observation = null): void
+    {
+        DB::transaction(function () use ($livraison, $livreur, $motif, $observation) {
+            $l = $this->verrouiller($livraison, ['en_cours']);
+            $this->verifierProprietaire($l, $livreur);
+
+            $lignes = $l->lignes()->get()->map(fn ($x) => [
+                'id' => $x->id, 'qte_livree' => 0, 'motif_ecart' => $motif,
+            ])->all();
+
+            $this->enregistrerResultat($l, $lignes, $observation ?? $motif, [], $livreur);
+        });
+    }
+
+    public function reporter(Livraison $livraison, Livreur $livreur, string $motif): void
+    {
+        DB::transaction(function () use ($livraison, $livreur, $motif) {
+            $l = $this->verrouiller($livraison, ['planifiee', 'en_cours']);
+            $this->verifierProprietaire($l, $livreur);
+
+            if (! $l->chargee_le) {
+                throw ValidationException::withMessages(['statut' => "{$l->numero} n'est pas encore chargée : rien à reporter."]);
+            }
+
+            $l->update(['statut' => 'reportee', 'terminee_le' => now(), 'observation' => "Reportée : {$motif}"]);
+
+            Journal::log('livraison_reportee', 'livraison', $l->id, "{$l->numero} : {$motif}");
+            $this->notifierGestionnaires($l, 'reportee', $livreur);
+        });
+    }
+
+        /**
+     * Enregistre les quantités livrées, met à jour la commande ou la demande et calcule le statut.
+     * À appeler dans une transaction, sur une livraison verrouillée.
+     */
+    private function enregistrerResultat(Livraison $l, array $lignesSaisies, ?string $observation, array $extra = [], ?Livreur $livreur = null): void
+    {
+        $saisies = collect($lignesSaisies)->keyBy(fn ($x) => (int) $x['id']);
+        $lignes = $l->lignes()->with('article:id,reference,nom')->get();
+
+        if ($saisies->count() !== $lignes->count() || $lignes->contains(fn ($x) => ! $saisies->has($x->id))) {
+            throw ValidationException::withMessages(['statut' => 'Toutes les lignes de la livraison doivent être renseignées.']);
+        }
+
+        $source = $l->commande_id
+            ? CommandeClient::whereKey($l->commande_id)->lockForUpdate()->firstOrFail()
+            : DemandeChantier::whereKey($l->demande_id)->lockForUpdate()->firstOrFail();
+
+        if ($source->statut === 'annulee') {
+            throw ValidationException::withMessages(['statut' => "La commande {$source->numero} est annulée."]);
+        }
+
+        // Chargement déjà validé : le stock est sorti, il ne bouge plus à la livraison
+        $dejaCharge = $l->chargee_le !== null;
+        $totalPrevu = 0;
+        $totalLivre = 0;
+
+        foreach ($lignes as $ligne) {
+            $saisie = $saisies[$ligne->id];
+            $livre = (int) $saisie['qte_livree'];
+            $motif = trim((string) ($saisie['motif_ecart'] ?? ''));
+            $ref = $ligne->article->reference;
+
+            if ($livre > $ligne->qte_prevue) {
+                throw ValidationException::withMessages(['statut' => "{$ref} : impossible de livrer plus que le prévu ({$ligne->qte_prevue})."]);
+            }
+
+            if ($livre < $ligne->qte_prevue && $motif === '') {
+                throw ValidationException::withMessages(['statut' => "{$ref} : un motif est obligatoire pour l'écart de livraison."]);
+            }
+
+            $ligne->update(['qte_livree' => $livre, 'motif_ecart' => $motif ?: null]);
+            $totalPrevu += $ligne->qte_prevue;
+            $totalLivre += $livre;
+
+            if ($livre === 0) {
+                continue; // rien n'a été remis : ni sortie, ni crédit
+            }
+
+            if (! $dejaCharge) {
                 try {
                     $this->mouvements->sortie([
                         'article_id' => $ligne->article_id,
@@ -180,24 +363,54 @@ class LivraisonService
 
                     throw ValidationException::withMessages(['statut' => "{$ref} : {$message}"]);
                 }
-
-                $this->crediterSource($l, $ligne->article_id, $livre);
             }
 
-            $statut = $totalLivre === 0 ? 'echouee' : ($totalLivre >= $totalPrevu ? 'livree' : 'partiellement_livree');
+            $this->crediterSource($l, $ligne->article_id, $livre);
+        }
 
-            $l->update([
-                'statut' => $statut,
-                'date_effective' => now()->toDateString(),
-                'observation' => $data['observation'] ?? $l->observation,
-            ]);
+        $statut = $totalLivre === 0 ? 'echouee' : ($totalLivre >= $totalPrevu ? 'livree' : 'partiellement_livree');
 
-            $l->commande_id
-                ? $this->commandes->recalculerStatut(CommandeClient::findOrFail($l->commande_id))
-                : $this->demandes->recalculerStatut(DemandeChantier::findOrFail($l->demande_id));
+        $l->update([
+            'statut' => $statut,
+            'date_effective' => now()->toDateString(),
+            'terminee_le' => now(),
+            'observation' => $observation ?? $l->observation,
+            ...$extra,
+        ]);
 
-            Journal::log("livraison_{$statut}", 'livraison', $l->id, "{$l->numero} : {$totalLivre}/{$totalPrevu} livré(s)");
-        });
+        $l->commande_id
+            ? $this->commandes->recalculerStatut(CommandeClient::findOrFail($l->commande_id))
+            : $this->demandes->recalculerStatut(DemandeChantier::findOrFail($l->demande_id));
+
+        Journal::log("livraison_{$statut}", 'livraison', $l->id, "{$l->numero} : {$totalLivre}/{$totalPrevu} livré(s)");
+
+        if ($livreur) {
+            $this->notifierGestionnaires($l, $statut, $livreur);
+        }
+    }
+
+    /** La livraison a pu être réaffectée entre-temps : seul le livreur actuellement affecté peut agir. */
+    private function verifierProprietaire(Livraison $l, Livreur $livreur): void
+    {
+        if ((int) $l->livreur_id !== (int) $livreur->id) {
+            throw ValidationException::withMessages(['statut' => "La livraison {$l->numero} ne vous est plus affectée."]);
+        }
+    }
+
+    private function notifierLivreur(Livraison $l, string $evenement): void
+    {
+        $l->loadMissing('livreur.user');
+
+        $l->livreur?->user?->notify(new NotificationLivraison($l, $evenement));
+    }
+
+    private function notifierGestionnaires(Livraison $l, string $evenement, Livreur $livreur): void
+    {
+        User::query()
+            ->where('actif', true)
+            ->whereHas('role', fn ($q) => $q->whereIn('code', ['admin', 'gestionnaire']))
+            ->get()
+            ->each(fn (User $u) => $u->notify(new NotificationLivraison($l, $evenement, $livreur->nom)));
     }
 
     /** Reste à planifier par article = commandé - déjà livré - déjà planifié (livraisons non terminées). */
@@ -209,8 +422,7 @@ class LivraisonService
         $planifie = DB::table('lignes_livraison')
             ->join('livraisons', 'livraisons.id', '=', 'lignes_livraison.livraison_id')
             ->where("livraisons.{$cle}", $source->id)
-            ->whereIn('livraisons.statut', ['planifiee', 'en_cours'])
-            ->selectRaw('lignes_livraison.article_id, SUM(lignes_livraison.qte_prevue) as total')
+            ->whereIn('livraisons.statut', ['planifiee', 'en_cours', 'reportee'])            ->selectRaw('lignes_livraison.article_id, SUM(lignes_livraison.qte_prevue) as total')
             ->groupBy('lignes_livraison.article_id')
             ->pluck('total', 'article_id');
 

@@ -80,6 +80,11 @@ class LibellesJournal
         'vehicule_modifie' => ['Véhicule modifié', 'info'],
         'vehicule_supprime' => ['Véhicule supprimé', 'warning'],
         'livraison_reaffectee' => ['Livraison réaffectée', 'info'],
+        'livraison_chargee' => ['Livraison chargée', 'info'],
+        'livraison_reportee' => ['Livraison reportée', 'warning'],
+        'livraison_reprogrammee' => ['Livraison reprogrammée', 'info'],
+        'livraison_retour_stock' => ['Retour en stock', 'warning'],
+        'livraison_preuve' => ['Preuve de livraison', 'info'],
     ];
 
     private const ENTITES = [

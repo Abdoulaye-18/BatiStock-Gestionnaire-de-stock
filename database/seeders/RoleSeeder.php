@@ -14,6 +14,7 @@ class RoleSeeder extends Seeder
             ['code' => 'gestionnaire', 'nom' => 'Gestionnaire de stock', 'description' => 'Gère le stock, prépare les sorties et les livraisons'],
             ['code' => 'chantier', 'nom' => 'Responsable de chantier', 'description' => 'Soumet les demandes de matériaux'],
             ['code' => 'controle', 'nom' => 'Responsable de contrôle', 'description' => 'Approuve ou refuse les demandes'],
+            ['code' => 'livreur', 'nom' => 'Livreur', 'description' => 'Effectue les livraisons qui lui sont affectées'],
         ];
 
         foreach ($roles as $role) {

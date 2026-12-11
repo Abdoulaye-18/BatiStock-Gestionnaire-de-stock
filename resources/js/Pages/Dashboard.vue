@@ -115,7 +115,7 @@ const totalCategories = computed(() => (props.donnees.categories ?? []).reduce((
                 <tr class="text-[#64748B]">
                   <th class="py-2 font-medium">Type</th>
                   <th class="py-2 font-medium">Article</th>
-                  <th class="py-2 font-medium">Qté</th>
+                  <th class="py-2 font-medium">Quantité</th>
                   <th class="py-2 font-medium">Date</th>
                 </tr>
               </thead>

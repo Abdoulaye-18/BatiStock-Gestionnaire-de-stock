@@ -160,4 +160,70 @@ class DashboardTest extends TestCase
         $this->actingAs($this->user('admin'))->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page->has('actions', 4));
     }
+
+    public function test_le_gestionnaire_voit_les_demandes_et_commandes_en_preparation_sur_le_dashboard(): void
+    {
+        $gestionnaire = $this->user('gestionnaire');
+        $demandeur = $this->user('chantier');
+        $article = $this->article('PREP', 10, 100);
+        $chantier = Chantier::create(['nom' => 'Chantier test', 'etat' => 'actif']);
+        $this->demande($demandeur, $chantier, 'DEM-PREP', 'en_preparation');
+        DemandeChantier::where('numero', 'DEM-PREP')->firstOrFail()->lignes()->create([
+            'article_id' => $article->id,
+            'quantite' => 10,
+        ]);
+
+        $client = Client::create(['nom' => 'Client test']);
+        CommandeClient::create([
+            'numero' => 'CMD-PREP',
+            'client_id' => $client->id,
+            'user_id' => $gestionnaire->id,
+            'date_commande' => today(),
+            'statut' => 'en_preparation',
+            'adresse_destination' => 'Adresse test',
+        ])->lignes()->create([
+            'article_id' => $article->id,
+            'quantite' => 10,
+            'prix_unitaire' => 1,
+        ]);
+
+        $this->actingAs($gestionnaire)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->has('aTraiter', 2)
+            ->where('aTraiter.0.label', '1 demande(s) à livrer')
+            ->where('aTraiter.0.href', route('livraisons.index', ['ouvrir' => 'nouvelle']))
+            ->where('aTraiter.1.label', '1 commande(s) à livrer')
+            ->where('aTraiter.1.href', route('commandes.index', ['statut' => 'en_preparation'])));
+    }
+
+    public function test_le_bandeau_de_planification_disparait_quand_il_ne_reste_plus_de_quantite_a_livrer(): void
+    {
+        $gestionnaire = $this->user('gestionnaire');
+        $demandeur = $this->user('chantier');
+        $article = $this->article('LIVRE', 10, 100);
+        $chantier = Chantier::create(['nom' => 'Chantier terminé', 'etat' => 'actif']);
+        $this->demande($demandeur, $chantier, 'DEM-LIVRE', 'en_preparation');
+        DemandeChantier::where('numero', 'DEM-LIVRE')->firstOrFail()->lignes()->create([
+            'article_id' => $article->id,
+            'quantite' => 10,
+            'quantite_servie' => 10,
+        ]);
+
+        $client = Client::create(['nom' => 'Client livré']);
+        CommandeClient::create([
+            'numero' => 'CMD-LIVRE',
+            'client_id' => $client->id,
+            'user_id' => $gestionnaire->id,
+            'date_commande' => today(),
+            'statut' => 'en_preparation',
+            'adresse_destination' => 'Adresse test',
+        ])->lignes()->create([
+            'article_id' => $article->id,
+            'quantite' => 10,
+            'quantite_livree' => 10,
+            'prix_unitaire' => 1,
+        ]);
+
+        $this->actingAs($gestionnaire)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->has('aTraiter', 0));
+    }
 }

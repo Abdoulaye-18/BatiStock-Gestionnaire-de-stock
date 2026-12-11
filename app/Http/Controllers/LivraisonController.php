@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ConfirmationLivraisonRequest;
 use App\Http\Requests\LivraisonRequest;
 use App\Http\Requests\ReaffectationRequest;
+use App\Http\Requests\ReprogrammationRequest;
 use App\Models\Entrepot;
 use App\Models\Livraison;
 use App\Models\Livreur;
 use App\Models\StockArticle;
 use App\Models\Vehicule;
 use App\Services\LivraisonService;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class LivraisonController extends Controller
@@ -51,6 +54,10 @@ class LivraisonController extends Controller
                 'livreur' => $l->livreur?->nom,
                 'vehicule_id' => $l->vehicule_id,
                 'vehicule' => $l->vehicule ? "{$l->vehicule->immatriculation} ({$l->vehicule->type})" : null,
+                'chargee' => $l->chargee_le !== null,
+                'retour_en_attente' => $l->retourEnAttente(),
+                'receptionnaire' => $l->receptionnaire,
+                'preuve_url' => $this->urlPreuve($l->preuve_photo),
                 'observation' => $l->observation,
                 'lignes' => $l->lignes->map(fn ($x) => [
                     'id' => $x->id,
@@ -109,10 +116,43 @@ class LivraisonController extends Controller
         return back()->with('success', 'Livreur et véhicule réaffectés.');
     }
 
+    public function charger(Livraison $livraison)
+    {
+        $this->service->charger($livraison);
+
+        return back()->with('success', 'Chargement validé, stock mis à jour.');
+    }
+
+    public function retournerEnStock(Livraison $livraison)
+    {
+        $this->service->retournerEnStock($livraison);
+
+        return back()->with('success', 'Retour enregistré, stock mis à jour.');
+    }
+
+    public function reprogrammer(ReprogrammationRequest $request, Livraison $livraison)
+    {
+        $this->service->reprogrammer($livraison, $request->validated());
+
+        return back()->with('success', 'Livraison reprogrammée.');
+    }
+
     public function confirmer(ConfirmationLivraisonRequest $request, Livraison $livraison)
     {
         $this->service->confirmer($livraison, $request->validated());
 
         return back()->with('success', 'Remise confirmée, stock mis à jour.');
+    }
+
+    private function urlPreuve(?string $chemin): ?string
+    {
+        if ($chemin === null) {
+            return null;
+        }
+
+        /** @var FilesystemAdapter $disque */
+        $disque = Storage::disk('public');
+
+        return $disque->url($chemin);
     }
 }

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Head, useForm, router } from '@inertiajs/vue3'
-import { Plus, Eye, Trash2, Search, Play, PackageCheck, Pencil } from 'lucide-vue-next'
+import { Plus, Eye, Trash2, Search, Play, PackageCheck, Pencil, Truck, Undo2, CalendarClock } from 'lucide-vue-next'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import Pagination from '@/Components/Pagination.vue'
@@ -31,6 +31,7 @@ const badges = {
   livree: 'success',
   partiellement_livree: 'warning',
   echouee: 'danger',
+  reportee: 'warning',
 }
 
 const selectClasse = 'mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm'
@@ -120,6 +121,8 @@ const detailId = ref(null)
 const detail = computed(() => props.livraisons.data.find((l) => l.id === detailId.value))
 const modeConfirmation = ref(false)
 const modeReaffectation = ref(false)
+const modeReprogrammation = ref(false)
+const nouvelleDate = ref('')
 const saisies = ref([])
 const observation = ref('')
 const erreurAction = ref('')
@@ -129,6 +132,7 @@ function ouvrirDetail(l) {
   detailId.value = l.id
   modeConfirmation.value = false
   modeReaffectation.value = false
+  modeReprogrammation.value = false
   erreurAction.value = ''
 }
 function fermerDetail() { detailId.value = null }
@@ -140,6 +144,39 @@ function demarrer() {
   router.patch(route('livraisons.demarrer', detail.value.id), {}, {
     preserveScroll: true,
     onSuccess: fermerDetail,
+    onError: surErreur,
+  })
+}
+
+function charger() {
+  erreurAction.value = ''
+  router.patch(route('livraisons.charger', detail.value.id), {}, {
+    preserveScroll: true,
+    onSuccess: fermerDetail,
+    onError: surErreur,
+  })
+}
+
+function retournerEnStock() {
+  erreurAction.value = ''
+  router.patch(route('livraisons.retour-stock', detail.value.id), {}, {
+    preserveScroll: true,
+    onSuccess: fermerDetail,
+    onError: surErreur,
+  })
+}
+
+function ouvrirReprogrammation() {
+  nouvelleDate.value = new Date().toISOString().slice(0, 10)
+  erreurAction.value = ''
+  modeReprogrammation.value = true
+}
+
+function reprogrammer() {
+  erreurAction.value = ''
+  router.patch(route('livraisons.reprogrammer', detail.value.id), { date_prevue: nouvelleDate.value }, {
+    preserveScroll: true,
+    onSuccess: () => { modeReprogrammation.value = false; fermerDetail() },
     onError: surErreur,
   })
 }
@@ -307,7 +344,13 @@ onMounted(() => {
           <p><span class="font-medium">Livreur :</span> {{ detail.livreur ?? '-' }}</p>
           <p><span class="font-medium">Véhicule :</span> {{ detail.vehicule ?? '-' }}</p>
           <p v-if="detail.date_effective"><span class="font-medium">Date effective :</span> {{ detail.date_effective }}</p>
+          <p><span class="font-medium">Chargement :</span> {{ detail.chargee ? 'Validé (stock sorti)' : 'Non chargée' }}</p>
+          <p v-if="detail.receptionnaire"><span class="font-medium">Réceptionné par :</span> {{ detail.receptionnaire }}</p>
+          <p v-if="detail.preuve_url"><a :href="detail.preuve_url" target="_blank" class="font-medium text-blue-700 underline">Voir la photo de preuve</a></p>
         </div>
+        <p v-if="detail.retour_en_attente" class="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">
+          Des matériaux chargés n'ont pas été livrés : enregistrez leur retour en stock.
+        </p>
         <p v-if="detail.observation" class="rounded-lg bg-slate-50 p-3 text-sm">{{ detail.observation }}</p>
 
         <!-- Réaffectation -->
@@ -330,6 +373,19 @@ onMounted(() => {
           <div class="flex justify-end gap-3">
             <SecondaryButton @click="modeReaffectation = false">Annuler</SecondaryButton>
             <PrimaryButton @click="reaffecter">Enregistrer</PrimaryButton>
+          </div>
+        </div>
+
+        <!-- Reprogrammation -->
+        <div v-if="modeReprogrammation" class="space-y-3 rounded-xl border border-slate-100 p-4">
+          <p class="text-sm font-medium text-blue-950">Reprogrammer la livraison (même chargement)</p>
+          <div>
+            <InputLabel for="r-date" value="Nouvelle date" />
+            <input id="r-date" type="date" v-model="nouvelleDate" :min="new Date().toISOString().slice(0, 10)" :class="selectClasse" />
+          </div>
+          <div class="flex justify-end gap-3">
+            <SecondaryButton @click="modeReprogrammation = false">Annuler</SecondaryButton>
+            <PrimaryButton @click="reprogrammer">Enregistrer</PrimaryButton>
           </div>
         </div>
 
@@ -389,6 +445,10 @@ onMounted(() => {
               class="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">
               <Pencil :size="16" /> Réaffecter
             </button>
+            <button v-if="detail.statut === 'planifiee' && !detail.chargee" @click="charger"
+              class="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+              <Truck :size="16" /> Valider le chargement
+            </button>
             <button v-if="detail.statut === 'planifiee'" @click="demarrer"
               class="flex items-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
               <Play :size="16" /> Démarrer
@@ -396,6 +456,16 @@ onMounted(() => {
             <button @click="preparerConfirmation"
               class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
               <PackageCheck :size="16" /> Confirmer la remise
+            </button>
+          </template>
+          <template v-if="peutModifier && !modeConfirmation && !modeReprogrammation">
+            <button v-if="detail.retour_en_attente || (detail.statut === 'reportee' && detail.chargee)" @click="retournerEnStock"
+              class="flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">
+              <Undo2 :size="16" /> Retour en stock
+            </button>
+            <button v-if="detail.statut === 'reportee'" @click="ouvrirReprogrammation"
+              class="flex items-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+              <CalendarClock :size="16" /> Reprogrammer
             </button>
           </template>
           <template v-if="modeConfirmation">

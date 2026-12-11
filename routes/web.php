@@ -88,6 +88,9 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::resource('livreurs', LivreurController::class)->only(['store', 'update', 'destroy']);
     Route::resource('vehicules', VehiculeController::class)->only(['store', 'update', 'destroy']);
     Route::patch('/livraisons/{livraison}/affectation', [LivraisonController::class, 'reaffecter'])->name('livraisons.reaffecter');
+        Route::patch('/livraisons/{livraison}/charger', [LivraisonController::class, 'charger'])->name('livraisons.charger');
+    Route::patch('/livraisons/{livraison}/retour-stock', [LivraisonController::class, 'retournerEnStock'])->name('livraisons.retour-stock');
+    Route::patch('/livraisons/{livraison}/reprogrammer', [LivraisonController::class, 'reprogrammer'])->name('livraisons.reprogrammer');
 
     });
 
