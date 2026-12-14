@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Head, useForm, router } from '@inertiajs/vue3'
-import { Plus, Eye, Trash2, Search, Play, PackageCheck, Pencil, Truck, Undo2, CalendarClock } from 'lucide-vue-next'
+import { Plus, Eye, Trash2, Search, PackageCheck, Pencil, Truck, Undo2, CalendarClock } from 'lucide-vue-next'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import Pagination from '@/Components/Pagination.vue'
@@ -139,14 +139,6 @@ function fermerDetail() { detailId.value = null }
 
 const surErreur = (e) => (erreurAction.value = Object.values(e)[0])
 
-function demarrer() {
-  erreurAction.value = ''
-  router.patch(route('livraisons.demarrer', detail.value.id), {}, {
-    preserveScroll: true,
-    onSuccess: fermerDetail,
-    onError: surErreur,
-  })
-}
 
 function charger() {
   erreurAction.value = ''
@@ -348,6 +340,12 @@ onMounted(() => {
           <p v-if="detail.receptionnaire"><span class="font-medium">Réceptionné par :</span> {{ detail.receptionnaire }}</p>
           <p v-if="detail.preuve_url"><a :href="detail.preuve_url" target="_blank" class="font-medium text-blue-700 underline">Voir la photo de preuve</a></p>
         </div>
+        <p v-if="detail.statut === 'planifiee' && !detail.chargee && !detail.chargement_possible" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          Le chargement pourra être validé à partir du {{ detail.date_prevue }}.
+        </p>
+        <p v-if="detail.statut === 'planifiee' && detail.chargee" class="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+          Chargement validé. En attente du démarrage par le livreur.
+        </p>
         <p v-if="detail.retour_en_attente" class="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">
           Des matériaux chargés n'ont pas été livrés : enregistrez leur retour en stock.
         </p>
@@ -445,15 +443,11 @@ onMounted(() => {
               class="flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">
               <Pencil :size="16" /> Réaffecter
             </button>
-            <button v-if="detail.statut === 'planifiee' && !detail.chargee" @click="charger"
-              class="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+            <button v-if="detail.statut === 'planifiee' && !detail.chargee" @click="charger" :disabled="!detail.chargement_possible"
+              class="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
               <Truck :size="16" /> Valider le chargement
             </button>
-            <button v-if="detail.statut === 'planifiee'" @click="demarrer"
-              class="flex items-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
-              <Play :size="16" /> Démarrer
-            </button>
-            <button @click="preparerConfirmation"
+            <button v-if="detail.statut === 'en_cours'" @click="preparerConfirmation"
               class="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
               <PackageCheck :size="16" /> Confirmer la remise
             </button>

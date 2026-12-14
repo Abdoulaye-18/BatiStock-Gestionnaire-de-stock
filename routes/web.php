@@ -22,6 +22,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\VehiculeController;
+use App\Http\Controllers\RecommandationController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -54,6 +55,8 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::get('/commandes', [CommandeController::class, 'index'])->name('commandes.index');
     Route::get('/livraisons', [LivraisonController::class, 'index'])->name('livraisons.index');
     Route::get('/livreurs', [LivreurController::class, 'index'])->name('livreurs.index');
+    Route::get('/recommandations', [RecommandationController::class, 'index'])->name('recommandations.index');
+    Route::get('/recommandations/export', [RecommandationController::class, 'exporter'])->name('recommandations.export');
     Route::get('/rapports', [RapportController::class, 'index'])->name('rapports.index');
     Route::get('/rapports/export', [RapportController::class, 'export'])->name('rapports.export');
     Route::get('/vehicules', [VehiculeController::class, 'index'])->name('vehicules.index');
@@ -83,7 +86,6 @@ Route::middleware(['auth', 'verified', 'role:admin,gestionnaire,chantier,control
     Route::patch('/commandes/{commande}/preparer', [CommandeController::class, 'preparer'])->name('commandes.preparer');
     Route::patch('/commandes/{commande}/annuler', [CommandeController::class, 'annuler'])->name('commandes.annuler');
     Route::post('/livraisons', [LivraisonController::class, 'store'])->name('livraisons.store');
-    Route::patch('/livraisons/{livraison}/demarrer', [LivraisonController::class, 'demarrer'])->name('livraisons.demarrer');
     Route::patch('/livraisons/{livraison}/confirmer', [LivraisonController::class, 'confirmer'])->name('livraisons.confirmer');
     Route::resource('livreurs', LivreurController::class)->only(['store', 'update', 'destroy']);
     Route::resource('vehicules', VehiculeController::class)->only(['store', 'update', 'destroy']);

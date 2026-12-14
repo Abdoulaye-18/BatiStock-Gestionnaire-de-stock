@@ -189,9 +189,8 @@ class LivraisonController extends Controller
             'demarree_le' => $l->demarree_le?->toIso8601String(),
             'terminee_le' => $l->terminee_le?->toIso8601String(),
             'receptionnaire' => $l->receptionnaire,
-            'preuve_url' => $this->urlPreuve($l->preuve_photo),
-            'retour_en_attente' => $l->retourEnAttente(),
-            'peut_demarrer' => $statut === 'planifiee' && $l->chargee_le !== null,
+            'preuve_url' => $l->preuve_photo ? '/storage/' . $l->preuve_photo : null,            'retour_en_attente' => $l->retourEnAttente(),
+            'peut_demarrer' => $statut === 'planifiee' && $l->chargee_le !== null && $l->date_prevue->lte(today()),
             'peut_terminer' => $statut === 'en_cours',
             'peut_reporter' => in_array($statut, ['planifiee', 'en_cours'], true) && $l->chargee_le !== null,
             'lignes' => $l->lignes->map(fn ($x) => [

@@ -55,10 +55,10 @@ class LivraisonController extends Controller
                 'vehicule_id' => $l->vehicule_id,
                 'vehicule' => $l->vehicule ? "{$l->vehicule->immatriculation} ({$l->vehicule->type})" : null,
                 'chargee' => $l->chargee_le !== null,
+                'chargement_possible' => $l->date_prevue->lte(today()),
                 'retour_en_attente' => $l->retourEnAttente(),
                 'receptionnaire' => $l->receptionnaire,
-                'preuve_url' => $this->urlPreuve($l->preuve_photo),
-                'observation' => $l->observation,
+                'preuve_url' => $l->preuve_photo ? '/storage/' . $l->preuve_photo : null,                'observation' => $l->observation,
                 'lignes' => $l->lignes->map(fn ($x) => [
                     'id' => $x->id,
                     'article' => $x->article->nom,
@@ -102,12 +102,7 @@ class LivraisonController extends Controller
         return back()->with('success', 'Livraison planifiée.');
     }
 
-    public function demarrer(Livraison $livraison)
-    {
-        $this->service->demarrer($livraison);
-
-        return back()->with('success', 'Livraison démarrée.');
-    }
+    
 
     public function reaffecter(ReaffectationRequest $request, Livraison $livraison)
     {

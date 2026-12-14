@@ -1,58 +1,176 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🏗️ BatiStock
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application de gestion des stocks de matériaux de construction : stocks multi-dépôts, commandes clients, demandes de chantier et livraisons, avec une application mobile (PWA) pour le livreur.
 
-## About Laravel
+> Projet académique, Génie Informatique, Groupe SupDeCo Dakar.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📌 Sommaire
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Contexte](#-contexte)
+- [Fonctionnalités](#-fonctionnalités)
+- [Rôles](#-rôles)
+- [Architecture](#-architecture)
+- [Installation](#-installation)
+- [Application livreur](#-application-livreur-pwa)
+- [Recommandations de réapprovisionnement](#-recommandations-de-réapprovisionnement)
+- [Règles de gestion](#-règles-de-gestion)
+- [Tests](#-tests)
+- [Limites](#-limites)
+- [Auteur](#-auteur)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 🎯 Contexte
 
-## Learning Laravel
+Le suivi manuel des matériaux (ciment, fer, sable, briques) provoque des erreurs de stock, des pertes d'information et des retards de livraison. BatiStock centralise ces opérations et garde une trace de chaque mouvement.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## ✨ Fonctionnalités
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Catalogue :** articles, catégories, dépôts, fournisseurs.
+- **Stocks :** suivi par article et par dépôt, entrées, sorties, transferts, ajustements.
+- **Ventes :** clients et commandes.
+- **Chantiers :** demandes d'approvisionnement avec approbation et notification.
+- **Livraisons :** complètes, partielles, échouées ou reportées.
+- **Pilotage :** tableau de bord, rapports avec export CSV, journal d'activité.
+- **Administration :** gestion des utilisateurs et des rôles.
+- **Aide à la décision :** recommandations avant rupture de stock.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## 👥 Rôles
 
-## Agentic Development
+| Rôle | Responsabilité principale |
+|---|---|
+| Administrateur | Utilisateurs et journal d'activité |
+| Gestionnaire | Stocks, préparation, chargement des livraisons |
+| Responsable de chantier | Demandes de matériaux |
+| Responsable de contrôle | Approbation des demandes et rapports |
+| Livreur | Suivi de ses livraisons sur mobile |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 🧱 Architecture
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+Navigateur (Vue 3 + Inertia) ──┐
+                               ├──> Laravel ──> MySQL
+PWA livreur (Vue 3) ── API ────┘
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+| Couche | Technologie |
+|---|---|
+| Backend | Laravel |
+| Frontend web | Vue 3, Inertia.js, Tailwind CSS |
+| Mobile | PWA Vue 3 + Tailwind (`livreur-app/`) |
+| Base de données | MySQL |
+| Environnement local | Laragon |
 
-## Contributing
+Organisation du backend : contrôleurs minces, règles métier dans des **services**, validation par des **Form Requests**, accès protégés par rôle.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 🚀 Installation
 
-## Code of Conduct
+### Prérequis
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+PHP, Composer, Node.js et npm, MySQL (ou Laragon), Git.
 
-## Security Vulnerabilities
+### Étapes
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+git clone <URL_DU_DEPOT>
+cd <NOM_DU_DOSSIER>
 
-## License
+composer install
+npm install
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+cp .env.example .env
+php artisan key:generate
+```
+
+Créer une base MySQL, puis configurer `.env` :
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=batistock
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Créer les tables et lancer l'application, dans deux terminaux :
+
+```bash
+php artisan migrate
+php artisan serve
+```
+
+```bash
+npm run dev
+```
+
+L'application est disponible sur `http://127.0.0.1:8000`.
+
+> Une base neuve est vide : créez un premier compte administrateur avant de vous connecter.
+
+## 📱 Application livreur (PWA)
+
+```bash
+cd livreur-app
+npm install
+npm run dev
+```
+
+L'adresse de l'API doit pointer vers le serveur Laravel.
+
+- La sortie de stock a lieu **au chargement**, validé par le gestionnaire.
+- Le livreur déclare le résultat et **ne modifie jamais le stock**.
+- L'installation sur téléphone nécessite le **HTTPS**.
+
+## 🤖 Recommandations de réapprovisionnement
+
+Le moteur de calcul estime la date de rupture de chaque matériau :
+
+- **Consommation journalière :** moyenne pondérée des sorties sur 14 jours (50 %), 30 jours (30 %) et 90 jours (20 %).
+- **Couverture :** stock disponible ÷ consommation journalière.
+- **Point de commande :** consommation × délai fournisseur + stock de sécurité.
+
+Une IA (Claude, d'Anthropic) peut rédiger un avis à partir de ces chiffres. Elle est facultative : sans clé, un texte automatique s'affiche.
+
+```env
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-sonnet-5-5
+```
+
+⚠️ Ne publiez jamais votre clé API.
+
+**Données de démonstration (facultatif, sur une copie de la base uniquement) :**
+
+```bash
+php artisan db:seed --class=DonneesDemoConsommationSeeder
+```
+
+## 📏 Règles de gestion
+
+1. Chaque article a une référence unique.
+2. Le stock ne peut jamais être négatif.
+3. Chaque mouvement est lié à un utilisateur, une date et un motif.
+4. Une commande ou une demande ne diminue pas le stock avant la sortie effective.
+5. Une demande de chantier doit être approuvée avant la sortie.
+6. Une livraison partielle n'enregistre que les quantités réellement livrées.
+7. Les opérations validées ne sont pas supprimées : les corrections sont tracées.
+
+## 🧪 Tests
+
+```bash
+php artisan test
+```
+
+Scénarios manuels prioritaires :
+
+- Livraison complète, partielle, échouée et reportée.
+- Refus d'une sortie supérieure au stock.
+- Un livreur ne peut pas voir les livraisons d'un autre.
+
+## ⚠️ Limites
+
+- Pas de géolocalisation GPS en temps réel.
+- Pas d'optimisation des itinéraires.
+- La prévision dépend de la qualité de l'historique des sorties.
+
+## 👤 Auteur
+
+**Abdoulaye-DIALLO**, étudiant en Génie Informatique, Groupe SupDeCo Dakar.

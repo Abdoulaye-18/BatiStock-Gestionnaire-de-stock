@@ -4,7 +4,7 @@ import { Link, usePage, router } from '@inertiajs/vue3'
 import {
   LayoutDashboard, Package, Boxes, ArrowLeftRight, Factory, Users,
   HardHat, ClipboardList, Truck, UserCog, LogOut, Search, Bell,
-  Tags, Warehouse, FileText, Contact, ScrollText, Car, FileSpreadsheet, Menu, X,
+  Tags, Warehouse, FileText, Contact, ScrollText, Car, FileSpreadsheet, Menu, X, Sparkles,
 } from 'lucide-vue-next'
 
 const user = computed(() => usePage().props.auth.user)
@@ -40,6 +40,7 @@ const sections = [
       { label: 'Dépôts', route: 'entrepots.index', icon: Warehouse, roles: lecture },
       { label: 'Stocks', route: 'stocks.index', icon: Boxes, roles: lecture },
       { label: 'Mouvements', route: 'mouvements.index', icon: ArrowLeftRight, roles: lecture },
+      { label: 'Recommandations', route: 'recommandations.index', icon: Sparkles, roles: lecture },
     ],
   },
   {

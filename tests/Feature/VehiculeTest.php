@@ -13,7 +13,9 @@ use App\Models\Vehicule;
 use Database\Seeders\ReferentielSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Services\LivraisonService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -161,6 +163,20 @@ class VehiculeTest extends TestCase
         ]);
     }
 
+    /** Départ par le livreur (le gestionnaire ne démarre plus) : true si accepté, false si refusé. */
+    private function demarrer(Livraison $l): bool
+    {
+        $l->update(['chargee_le' => now()]);
+
+        try {
+            app(LivraisonService::class)->demarrerParLivreur($l->fresh(), $l->livreur);
+
+            return true;
+        } catch (ValidationException) {
+            return false;
+        }
+    }
+
     public function test_un_vehicule_ou_un_livreur_ne_peut_pas_etre_sur_deux_livraisons_en_cours(): void
     {
         $autreLivreur = Livreur::create(['nom' => 'Cheikh Diallo', 'disponible' => true]);
@@ -170,25 +186,23 @@ class VehiculeTest extends TestCase
 
         // Même véhicule, autre livreur
         $memeVehicule = $this->livraison(['livreur_id' => $autreLivreur->id]);
-        $this->actingAs($this->gest)->patch("/livraisons/{$memeVehicule->id}/demarrer")
-            ->assertSessionHasErrors('statut');
+        $this->assertFalse($this->demarrer($memeVehicule));
         $this->assertSame('planifiee', $memeVehicule->fresh()->statut);
 
         // Même livreur, autre véhicule
         $memeLivreur = $this->livraison(['vehicule_id' => $autreVehicule->id]);
-        $this->actingAs($this->gest)->patch("/livraisons/{$memeLivreur->id}/demarrer")
-            ->assertSessionHasErrors('statut');
+        $this->assertFalse($this->demarrer($memeLivreur));
 
         // Ressources entièrement libres : le départ est autorisé
         $libre = $this->livraison(['livreur_id' => $autreLivreur->id, 'vehicule_id' => $autreVehicule->id]);
-        $this->actingAs($this->gest)->patch("/livraisons/{$libre->id}/demarrer")->assertRedirect();
+        $this->assertTrue($this->demarrer($libre));
         $this->assertSame('en_cours', $libre->fresh()->statut);
 
         // Dès que la première livraison est terminée, le véhicule est libéré
         $premiere->update(['statut' => 'livree']);
-        $this->actingAs($this->gest)->patch("/livraisons/{$memeVehicule->id}/demarrer")->assertSessionHasErrors('statut'); // l'autre livreur est en cours sur « libre »
+        $this->assertFalse($this->demarrer($memeVehicule)); // l'autre livreur est en cours sur « libre »
         $libre->update(['statut' => 'livree']);
-        $this->actingAs($this->gest)->patch("/livraisons/{$memeVehicule->id}/demarrer")->assertRedirect();
+        $this->assertTrue($this->demarrer($memeVehicule));
     }
 
     public function test_reaffectation_d_une_livraison_planifiee(): void

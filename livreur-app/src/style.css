@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #app { height: 100%; }
+  body {
+    @apply bg-fond font-sans text-encre antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  input, select, textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
+}
+
+@layer components {
+  .degrade {
+    background:
+      radial-gradient(circle at 92% 8%, rgb(255 255 255 / 13%) 0 5.5rem, transparent 5.6rem),
+      radial-gradient(circle at 8% 100%, rgb(255 255 255 / 7%) 0 4rem, transparent 4.1rem),
+      linear-gradient(135deg, #102A4C 0%, #124A9A 48%, #1265D8 100%);
+  }
+
+  .btn {
+    @apply flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-semibold shadow-md transition duration-200 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100;
+  }
+  .btn-primaire { @apply bg-gradient-to-br from-[#102A4C] to-[#1265D8] text-white; }
+  .btn-succes { @apply bg-gradient-to-r from-[#047857] to-[#10B981] text-white; }
+  .btn-danger { @apply bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white; }
+  .btn-alerte { @apply bg-gradient-to-r from-[#C2410C] to-[#F97316] text-white; }
+  .btn-clair { @apply border border-[#D7E3F3] bg-white text-azur; }
+
+  .carte { @apply rounded-3xl border border-white/80 bg-white shadow-[0_8px_24px_-16px_rgba(16,42,76,0.32)]; }
+
+  .champ {
+    @apply block w-full rounded-2xl border border-[#D7E3F3] bg-[#F8FBFF] px-4 py-4 text-encre shadow-sm placeholder:text-slate-400 transition focus:border-azur focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100/80;
+  }
+  .etiquette { @apply mb-1.5 block text-sm font-medium text-marine; }
+  .erreur { @apply rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700; }
+}
+
+.surface-soft { @apply rounded-2xl bg-[#F5F8FD]; }
+.tap-feedback { @apply transition duration-200 active:scale-[0.985]; }
+
+.zone-haute { padding-top: env(safe-area-inset-top); }
+.zone-basse { padding-bottom: env(safe-area-inset-bottom); }

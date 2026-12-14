@@ -113,25 +113,24 @@ class LivraisonService
         });
     }
 
-    public function demarrer(Livraison $livraison): void
-{
-    DB::transaction(function () use ($livraison) {
-        $l = $this->verrouiller($livraison, ['planifiee']);
-        $this->verifierRessourcesLibres($l);
 
-        $l->update(['statut' => 'en_cours', 'demarree_le' => now()]);        Journal::log('livraison_en_cours', 'livraison', $l->id, $l->numero);
-    });
-}
 
-        /**
-     * Confirme la remise (saisie par le gestionnaire) : enregistre les quantités réellement livrées.
-     * Livraison déjà chargée : le stock est déjà sorti, on ne le touche pas.
-     * Livraison non chargée (remise directe) : le stock sort ici, pour les quantités livrées. Tout ou rien.
+            /**
+     * Confirme la remise (saisie par le gestionnaire, en secours si le livreur ne peut pas la saisir).
+     * Possible uniquement quand le chargement est validé ET que le livreur a démarré la livraison.
+     * Le stock est déjà sorti au chargement : il ne bouge pas ici.
      */
     public function confirmer(Livraison $livraison, array $data): void
     {
         DB::transaction(function () use ($livraison, $data) {
             $l = $this->verrouiller($livraison, ['planifiee', 'en_cours']);
+
+            if ($l->statut === 'planifiee') {
+                throw ValidationException::withMessages(['statut' => $l->chargee_le
+                    ? "{$l->numero} : le livreur doit d'abord démarrer la livraison."
+                    : "{$l->numero} : validez d'abord le chargement, puis le livreur doit démarrer la livraison.",
+                ]);
+            }
 
             $this->enregistrerResultat($l, $data['lignes'], $data['observation'] ?? null);
         });
@@ -150,6 +149,8 @@ class LivraisonService
             if (! $l->livreur_id || ! $l->vehicule_id) {
                 throw ValidationException::withMessages(['statut' => 'Affectez un livreur et un véhicule avant le chargement.']);
             }
+
+            $this->verifierJourArrive($l, 'Le chargement');
 
             foreach ($l->lignes()->with('article:id,reference')->get() as $ligne) {
                 try {
@@ -251,7 +252,7 @@ class LivraisonService
                     'statut' => "Le chargement de {$l->numero} n'est pas encore validé par le gestionnaire.",
                 ]);
             }
-
+            $this->verifierJourArrive($l, 'Le départ');
             $this->verifierRessourcesLibres($l);
 
             $l->update(['statut' => 'en_cours', 'demarree_le' => now()]);
@@ -323,8 +324,7 @@ class LivraisonService
             throw ValidationException::withMessages(['statut' => "La commande {$source->numero} est annulée."]);
         }
 
-        // Chargement déjà validé : le stock est sorti, il ne bouge plus à la livraison
-        $dejaCharge = $l->chargee_le !== null;
+        
         $totalPrevu = 0;
         $totalLivre = 0;
 
@@ -350,20 +350,7 @@ class LivraisonService
                 continue; // rien n'a été remis : ni sortie, ni crédit
             }
 
-            if (! $dejaCharge) {
-                try {
-                    $this->mouvements->sortie([
-                        'article_id' => $ligne->article_id,
-                        'entrepot_id' => $ligne->entrepot_id,
-                        'quantite' => $livre,
-                        'motif' => "Livraison {$l->numero}",
-                    ], 'livraison', $l->id);
-                } catch (ValidationException $e) {
-                    $message = collect($e->errors())->flatten()->first();
-
-                    throw ValidationException::withMessages(['statut' => "{$ref} : {$message}"]);
-                }
-            }
+            
 
             $this->crediterSource($l, $ligne->article_id, $livre);
         }
@@ -386,6 +373,16 @@ class LivraisonService
 
         if ($livreur) {
             $this->notifierGestionnaires($l, $statut, $livreur);
+        }
+    }
+
+        /** Chargement et départ ne sont possibles qu'à partir du jour prévu pour la livraison. */
+    private function verifierJourArrive(Livraison $l, string $action): void
+    {
+        if ($l->date_prevue->gt(today())) {
+            throw ValidationException::withMessages([
+                'statut' => "{$action} de {$l->numero} n'est possible qu'à partir du {$l->date_prevue->format('d/m/Y')}.",
+            ]);
         }
     }
 

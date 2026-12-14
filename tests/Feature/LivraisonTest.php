@@ -13,6 +13,7 @@ use App\Models\MouvementStock;
 use App\Models\Role;
 use App\Models\StockArticle;
 use App\Models\User;
+use App\Services\LivraisonService;
 use Database\Seeders\ReferentielSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,12 +96,12 @@ class LivraisonTest extends TestCase
         return $d->fresh();
     }
 
-    private function planifier(string $type, int $sourceId, int $qte)
+        private function planifier(string $type, int $sourceId, int $qte, ?string $date = null)
     {
         return $this->actingAs($this->gestionnaire)->post('/livraisons', [
             'source_type' => $type, 'source_id' => $sourceId, 'livreur_id' => $this->livreur->id,
             'vehicule_id' => $this->vehicule->id,
-            'adresse_destination' => 'Rufisque', 'date_prevue' => now()->toDateString(),
+            'adresse_destination' => 'Rufisque', 'date_prevue' => $date ?? now()->toDateString(),
             'lignes' => [['article_id' => $this->article->id, 'entrepot_id' => 1, 'qte_prevue' => $qte]],
         ]);
     }
@@ -108,6 +109,13 @@ class LivraisonTest extends TestCase
     private function derniere(): Livraison
     {
         return Livraison::latest('id')->firstOrFail();
+    }
+
+        /** Chargement validé par le gestionnaire, puis départ du livreur : l'état exigé avant « Confirmer la remise ». */
+    private function enCours(Livraison $l): void
+    {
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/charger")->assertSessionHasNoErrors();
+        app(LivraisonService::class)->demarrerParLivreur($l, $this->livreur);
     }
 
     private function confirmer(Livraison $l, int $livre, ?string $motif = null)
@@ -132,11 +140,14 @@ class LivraisonTest extends TestCase
         $this->assertSame(0, MouvementStock::count());
     }
 
-    public function test_scenario_a_la_remise_fait_passer_le_stock_de_200_a_150(): void
+        public function test_scenario_a_le_stock_passe_de_200_a_150_au_chargement(): void
     {
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
         $l = $this->derniere();
+
+        $this->enCours($l);
+        $this->assertSame(150, $this->stock());
 
         $this->confirmer($l, 50)->assertRedirect();
 
@@ -144,6 +155,7 @@ class LivraisonTest extends TestCase
         $this->assertSame('livree', $l->fresh()->statut);
         $this->assertSame('livree', $c->fresh()->statut);
         $this->assertSame(50, $c->lignes()->first()->quantite_livree);
+        $this->assertSame(1, MouvementStock::count());
         $this->assertDatabaseHas('mouvements_stock', [
             'type' => 'sortie', 'quantite' => -50, 'origine_type' => 'livraison', 'origine_id' => $l->id,
         ]);
@@ -153,8 +165,10 @@ class LivraisonTest extends TestCase
     {
         $d = $this->demandePreparee(30);
         $this->planifier('demande', $d->id, 30)->assertRedirect();
+        $l = $this->derniere();
 
-        $this->confirmer($this->derniere(), 30)->assertRedirect();
+        $this->enCours($l);
+        $this->confirmer($l, 30)->assertRedirect();
 
         $this->assertSame(170, $this->stock());
         $this->assertSame('satisfaite', $d->fresh()->statut);
@@ -165,15 +179,22 @@ class LivraisonTest extends TestCase
     {
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
-        $this->confirmer($this->derniere(), 30, 'Camion plein')->assertRedirect();
+        $l = $this->derniere();
+        $this->enCours($l);
+        $this->confirmer($l, 30, 'Camion plein')->assertRedirect();
 
-        $this->assertSame(170, $this->stock());
-        $this->assertSame('partiellement_livree', $this->derniere()->statut);
+        $this->assertSame(150, $this->stock()); // 50 chargés, le reste revient au retour en stock
+        $this->assertSame('partiellement_livree', $l->fresh()->statut);
         $this->assertSame('partiellement_livree', $c->fresh()->statut);
+
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/retour-stock")->assertSessionHasNoErrors();
+        $this->assertSame(170, $this->stock());
 
         $this->planifier('commande', $c->id, 21)->assertSessionHasErrors('statut'); // reste : 20
         $this->planifier('commande', $c->id, 20)->assertRedirect();
-        $this->confirmer($this->derniere(), 20)->assertRedirect();
+        $l2 = $this->derniere();
+        $this->enCours($l2);
+        $this->confirmer($l2, 20)->assertRedirect();
 
         $this->assertSame(150, $this->stock());
         $this->assertSame('livree', $c->fresh()->statut);
@@ -184,43 +205,47 @@ class LivraisonTest extends TestCase
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
         $l = $this->derniere();
+        $this->enCours($l);
 
         $this->confirmer($l, 30)->assertSessionHasErrors('statut');
 
-        $this->assertSame(200, $this->stock());
-        $this->assertSame('planifiee', $l->fresh()->statut);
-        $this->assertSame(0, MouvementStock::count());
+        $this->assertSame('en_cours', $l->fresh()->statut);
+        $this->assertSame(0, $c->lignes()->first()->quantite_livree);
     }
 
-    public function test_une_livraison_echouee_ne_touche_pas_au_stock(): void
+    public function test_une_livraison_echouee_revient_en_stock_au_retour(): void
     {
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
+        $l = $this->derniere();
+        $this->enCours($l);
 
-        $this->confirmer($this->derniere(), 0, 'Client absent')->assertRedirect();
+        $this->confirmer($l, 0, 'Client absent')->assertRedirect();
 
-        $this->assertSame('echouee', $this->derniere()->statut);
+        $this->assertSame('echouee', $l->fresh()->statut);
         $this->assertSame('en_preparation', $c->fresh()->statut);
+        $this->assertSame(150, $this->stock());
+
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/retour-stock")->assertSessionHasNoErrors();
         $this->assertSame(200, $this->stock());
-        $this->assertSame(0, MouvementStock::count());
 
         $this->planifier('commande', $c->id, 50)->assertRedirect(); // tout le reste est replanifiable
     }
 
-    public function test_le_stock_insuffisant_annule_toute_la_confirmation(): void
+    public function test_le_stock_insuffisant_refuse_le_chargement(): void
     {
         StockArticle::first()->update(['quantite' => 20]);
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
         $l = $this->derniere();
 
-        $this->confirmer($l, 50)->assertSessionHasErrors('statut');
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/charger")->assertSessionHasErrors('statut');
 
         $this->assertSame(20, $this->stock());
         $this->assertSame(0, MouvementStock::count());
         $this->assertSame('planifiee', $l->fresh()->statut);
+        $this->assertNull($l->fresh()->chargee_le);
         $this->assertSame(0, $c->lignes()->first()->quantite_livree);
-        $this->assertSame('en_preparation', $c->fresh()->statut);
     }
 
     public function test_on_ne_planifie_pas_plus_que_le_reste_a_livrer(): void
@@ -244,9 +269,11 @@ class LivraisonTest extends TestCase
     {
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
+        $l = $this->derniere();
+        $this->enCours($l);
 
-        $this->confirmer($this->derniere(), 60)->assertSessionHasErrors('statut');
-        $this->assertSame(200, $this->stock());
+        $this->confirmer($l, 60)->assertSessionHasErrors('statut');
+        $this->assertSame('en_cours', $l->fresh()->statut);
     }
 
     public function test_on_ne_confirme_pas_deux_fois_la_meme_remise(): void
@@ -254,6 +281,7 @@ class LivraisonTest extends TestCase
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
         $l = $this->derniere();
+        $this->enCours($l);
 
         $this->confirmer($l, 50)->assertRedirect();
         $this->confirmer($l, 50)->assertSessionHasErrors('statut');
@@ -262,19 +290,47 @@ class LivraisonTest extends TestCase
         $this->assertSame(1, MouvementStock::count());
     }
 
-    public function test_une_livraison_peut_etre_demarree_puis_confirmee(): void
+    public function test_confirmer_la_remise_est_bloque_tant_que_le_livreur_n_a_pas_demarre(): void
     {
         $c = $this->commande(50);
         $this->planifier('commande', $c->id, 50);
         $l = $this->derniere();
 
-        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/demarrer")->assertRedirect();
-        $this->assertSame('en_cours', $l->fresh()->statut);
+        // 1. chargement pas encore validé
+        $this->confirmer($l, 50)->assertSessionHasErrors('statut');
 
-        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/demarrer")->assertSessionHasErrors('statut');
+        // 2. chargement validé, mais le livreur n'a pas démarré
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/charger")->assertSessionHasNoErrors();
+        $this->confirmer($l, 50)->assertSessionHasErrors('statut');
+        $this->assertSame('planifiee', $l->fresh()->statut);
 
+        // 3. le livreur démarre : la confirmation devient possible
+        app(LivraisonService::class)->demarrerParLivreur($l, $this->livreur);
         $this->confirmer($l, 50)->assertRedirect();
         $this->assertSame('livree', $l->fresh()->statut);
+    }
+
+    public function test_le_gestionnaire_ne_peut_plus_demarrer_une_livraison(): void
+    {
+        $c = $this->commande(50);
+        $this->planifier('commande', $c->id, 50);
+        $l = $this->derniere();
+
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/demarrer")->assertNotFound();
+        $this->assertSame('planifiee', $l->fresh()->statut);
+    }
+
+    public function test_le_chargement_est_refuse_avant_le_jour_prevu(): void
+    {
+        $c = $this->commande(50);
+        $this->planifier('commande', $c->id, 50, now()->addDays(2)->toDateString());
+        $l = $this->derniere();
+
+        $this->actingAs($this->gestionnaire)->patch("/livraisons/{$l->id}/charger")->assertSessionHasErrors('statut');
+
+        $this->assertNull($l->fresh()->chargee_le);
+        $this->assertSame(200, $this->stock());
+        $this->assertSame(0, MouvementStock::count());
     }
 
     public function test_les_droits_d_acces_aux_livraisons(): void
@@ -292,7 +348,7 @@ class LivraisonTest extends TestCase
         ])->assertForbidden();
 
         $l = $this->derniere();
-        $this->actingAs($this->user('controle'))->patch("/livraisons/{$l->id}/demarrer")->assertForbidden();
+        $this->actingAs($this->user('controle'))->patch("/livraisons/{$l->id}/charger")->assertForbidden();
         $this->assertSame(1, Livraison::count());
     }
 }

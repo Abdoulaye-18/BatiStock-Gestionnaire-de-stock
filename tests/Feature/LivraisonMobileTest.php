@@ -64,22 +64,19 @@ class LivraisonMobileTest extends TestCase
     }
 
     /** Commande préparée et livraison planifiée, affectée au livreur. */
-    private function livraisonPlanifiee(int $qte = 50): Livraison
-    {
+    private function livraisonPlanifiee(int $qte = 50, ?string $date = null): Livraison    {
         $this->actingAs($this->gestionnaire)->post('/commandes', [
             'client_id' => $this->client->id,
             'adresse_destination' => 'Rufisque',
             'lignes' => [['article_id' => $this->article->id, 'quantite' => $qte]],
         ]);
-        $c = CommandeClient::firstOrFail();
-        $this->actingAs($this->gestionnaire)->patch("/commandes/{$c->id}/confirmer");
+        $c = CommandeClient::latest('id')->firstOrFail();        $this->actingAs($this->gestionnaire)->patch("/commandes/{$c->id}/confirmer");
         $this->actingAs($this->gestionnaire)->patch("/commandes/{$c->id}/preparer");
 
         $this->actingAs($this->gestionnaire)->post('/livraisons', [
             'source_type' => 'commande', 'source_id' => $c->id, 'livreur_id' => $this->livreur->id,
             'vehicule_id' => $this->vehicule->id, 'adresse_destination' => 'Rufisque',
-            'date_prevue' => now()->toDateString(),
-            'lignes' => [['article_id' => $this->article->id, 'entrepot_id' => 1, 'qte_prevue' => $qte]],
+            'date_prevue' => $date ?? now()->toDateString(),            'lignes' => [['article_id' => $this->article->id, 'entrepot_id' => 1, 'qte_prevue' => $qte]],
         ]);
 
         return Livraison::latest('id')->firstOrFail();
@@ -281,5 +278,48 @@ class LivraisonMobileTest extends TestCase
 
         $this->postJson('/api/livreur/connexion', ['email' => $this->compteLivreur->email, 'password' => 'faux'])
             ->assertStatus(422);
+    }
+
+        public function test_le_chargement_est_refuse_avant_le_jour_prevu(): void
+    {
+        $l = $this->livraisonPlanifiee(50, now()->addDays(2)->toDateString());
+
+        $this->charger($l)->assertSessionHasErrors('statut');
+
+        $this->assertNull($l->fresh()->chargee_le);
+        $this->assertSame(200, $this->stock());
+    }
+
+    public function test_le_livreur_ne_peut_pas_demarrer_avant_le_jour_prevu(): void
+    {
+        $l = $this->livraisonPlanifiee(50);
+        $this->charger($l);
+        $l->update(['date_prevue' => now()->addDay()->toDateString()]); // la date est repoussée après le chargement
+
+        $this->enLivreur();
+
+        $this->getJson("/api/livreur/livraisons/{$l->id}")->assertOk()->assertJsonPath('data.peut_demarrer', false);
+        $this->postJson("/api/livreur/livraisons/{$l->id}/demarrer")->assertStatus(422);
+        $this->assertSame('planifiee', $l->fresh()->statut);
+
+        $l->update(['date_prevue' => now()->toDateString()]);
+        $this->postJson("/api/livreur/livraisons/{$l->id}/demarrer")->assertOk();
+    }
+
+    public function test_un_livreur_ne_demarre_pas_deux_livraisons_en_meme_temps(): void
+    {
+        $a = $this->livraisonPlanifiee(50);
+        $b = $this->livraisonPlanifiee(50);
+        $this->charger($a);
+        $this->charger($b);
+        $this->enLivreur();
+
+        $this->postJson("/api/livreur/livraisons/{$a->id}/demarrer")->assertOk();
+        $this->postJson("/api/livreur/livraisons/{$b->id}/demarrer")->assertStatus(422);
+        $this->assertSame('planifiee', $b->fresh()->statut);
+
+        // une fois la première terminée, la seconde peut partir
+        $this->terminer($a, 50)->assertOk();
+        $this->postJson("/api/livreur/livraisons/{$b->id}/demarrer")->assertOk();
     }
 }
