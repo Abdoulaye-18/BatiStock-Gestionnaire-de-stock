@@ -135,7 +135,6 @@ ANTHROPIC_API_KEY=
 ANTHROPIC_MODEL=claude-sonnet-5-5
 ```
 
-⚠️ Ne publiez jamais votre clé API.
 
 **Données de démonstration (facultatif, sur une copie de la base uniquement) :**
 
